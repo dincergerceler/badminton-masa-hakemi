@@ -1,0 +1,40 @@
+name: Build iOS IPA (iPhone Landscape)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build_ios_ipa:
+    name: iOS IPA Derleme (macOS / Xcode)
+    runs-on: macos-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Flutter SDK kur
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Paketleri yükle
+        run: flutter pub get
+
+      - name: iOS Release derle (no-codesign)
+        run: flutter build ios --release --no-codesign
+
+      - name: IPA paketini oluştur (Sideloadly / AltStore / TrollStore uyumlu)
+        run: |
+          rm -rf build/ios/ipa Payload
+          mkdir -p build/ios/ipa Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r build/ios/ipa/BadmintonMasaHakemi_iPhone.ipa Payload
+
+      - name: IPA dosyasını indirilebilir çıktı olarak yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: BadmintonMasaHakemi_iPhone_IPA
+          path: build/ios/ipa/BadmintonMasaHakemi_iPhone.ipa
+          retention-days: 30

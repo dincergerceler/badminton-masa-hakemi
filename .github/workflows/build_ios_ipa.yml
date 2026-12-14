@@ -8,7 +8,7 @@ on:
 jobs:
   build_ios_ipa:
     name: iOS IPA Derleme (macOS / Xcode)
-    runs-on: macos-latest
+    runs-on: macos-14
     steps:
       - name: Depoyu indir
         uses: actions/checkout@v4

@@ -197,19 +197,18 @@ void _performNativeWindowClose() {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (Platform.isIOS) {
+  if (Platform.isIOS || Platform.isAndroid) {
     await SystemChrome.setPreferredOrientations(const [
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
     ]);
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
   runApp(const BadmintonMasaHakemiApp());
 }
 
-/// iPhone yatay ekranında masaüstü uygulamasının birebir tam görünümünü
-/// çentik (SafeArea) korumalı, yüksek okunabilirlikli ve sıfır taşmalı
-/// ölçeklenmiş tuvalde sunar. Windows/iPad'de hiçbir değişiklik yapmaz.
+/// Telefon (iOS/Android) yatay ekranında uygulamayı kenardan kenara %100 tam ekran
+/// olacak şekilde masaüstü 1:1 görünüm oranıyla ölçekler. Windows/iPad'de dokunmaz.
 class IosLandscapeViewportScaler extends StatelessWidget {
   final Widget child;
   final bool forceEnable;
@@ -223,57 +222,56 @@ class IosLandscapeViewportScaler extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
-    final isIphoneScreen = forceEnable || (Platform.isIOS && mq.size.shortestSide < 600);
-    if (!isIphoneScreen) {
+    final isMobilePhone = forceEnable ||
+        ((Platform.isIOS || Platform.isAndroid) && mq.size.shortestSide < 600);
+    if (!isMobilePhone) {
       return child;
     }
 
-    final safeLeft = mq.padding.left;
-    final safeRight = mq.padding.right;
-    final safeTop = mq.padding.top;
-    final safeBottom = mq.padding.bottom;
-    final availW = math.max(320.0, mq.size.width - safeLeft - safeRight);
-    final availH = math.max(240.0, mq.size.height - safeTop - safeBottom);
+    final fullW = math.max(320.0, mq.size.width);
+    final fullH = math.max(240.0, mq.size.height);
 
-    // Masaüstü 1:1 tam sayfa görünümü için referans en/boy (iPhone 12 Pro Max yatayda ~1400x680)
+    // Telefonun tam ekran boyutuna sıfır kenar boşluğu ile oturacak 1:1 masaüstü tuvali
     const double minVirtualW = 1180.0;
     const double minVirtualH = 680.0;
-    final double scale = math.min(availW / minVirtualW, availH / minVirtualH).clamp(0.45, 1.0);
+    final double scale = math.min(fullW / minVirtualW, fullH / minVirtualH).clamp(0.42, 1.0);
     if (scale >= 0.99) {
       return child;
     }
 
-    final virtualW = availW / scale;
-    final virtualH = availH / scale;
+    final virtualW = fullW / scale;
+    final virtualH = fullH / scale;
     final scaledInsets = EdgeInsets.fromLTRB(
       mq.viewInsets.left / scale,
       mq.viewInsets.top / scale,
       mq.viewInsets.right / scale,
       mq.viewInsets.bottom / scale,
     );
+    // Çentik/Dynamic Island alanını yalnızca SafeArea kullanan üst barlarda hafifçe koru;
+    // arka plan ve açılış ekranı kenardan kenara tam ekran yayılsın.
+    final scaledSafePad = EdgeInsets.fromLTRB(
+      (mq.padding.left / scale) * 0.45,
+      0,
+      (mq.padding.right / scale) * 0.45,
+      0,
+    );
 
-    final bgColor = Theme.of(context).scaffoldBackgroundColor;
-
-    return ColoredBox(
-      color: bgColor,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(safeLeft, safeTop, safeRight, safeBottom),
-        child: FittedBox(
-          fit: BoxFit.contain,
-          alignment: Alignment.center,
-          child: SizedBox(
-            width: virtualW,
-            height: virtualH,
-            child: MediaQuery(
-              data: mq.copyWith(
-                size: Size(virtualW, virtualH),
-                padding: EdgeInsets.zero,
-                viewPadding: EdgeInsets.zero,
-                viewInsets: scaledInsets,
-                textScaler: const TextScaler.linear(1.06),
-              ),
-              child: child,
+    return SizedBox.expand(
+      child: FittedBox(
+        fit: BoxFit.fill,
+        alignment: Alignment.center,
+        child: SizedBox(
+          width: virtualW,
+          height: virtualH,
+          child: MediaQuery(
+            data: mq.copyWith(
+              size: Size(virtualW, virtualH),
+              padding: scaledSafePad,
+              viewPadding: scaledSafePad,
+              viewInsets: scaledInsets,
+              textScaler: const TextScaler.linear(1.06),
             ),
+            child: child,
           ),
         ),
       ),
@@ -873,21 +871,6 @@ class _HomeShellState extends State<HomeShell> {
       final stamp =
           '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}_${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}';
 
-      String? outputPath = customSavePath;
-      if (outputPath == null) {
-        outputPath = await FilePicker.platform.saveFile(
-          dialogTitle: 'Tüm Ayarları Kaydet (Tam Yedek)',
-          fileName: 'BadmintonMasaHakemi_Yedek_$stamp.json',
-          type: FileType.custom,
-          allowedExtensions: ['json'],
-        );
-      }
-      if (outputPath == null || outputPath.trim().isEmpty) return;
-
-      final finalPath = outputPath.toLowerCase().endsWith('.json')
-          ? outputPath
-          : '$outputPath.json';
-
       final activeMap = _activeMap;
       final activeCats = _activeCategories;
 
@@ -925,14 +908,41 @@ class _HomeShellState extends State<HomeShell> {
         },
       };
 
-      await File(finalPath).writeAsString(
-        const JsonEncoder.withIndent('  ').convert(payload),
-      );
+      final jsonText = const JsonEncoder.withIndent('  ').convert(payload);
+      final jsonBytes = Uint8List.fromList(utf8.encode(jsonText));
+      final suggestedName = 'BadmintonMasaHakemi_Yedek_$stamp.json';
+      final isMobile = Platform.isIOS || Platform.isAndroid;
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Tüm ayarlar başarıyla kaydedildi: $finalPath')),
+      String? outputPath = customSavePath;
+      if (outputPath == null) {
+        outputPath = await FilePicker.platform.saveFile(
+          dialogTitle: 'Tüm Ayarları Kaydet (Tam Yedek)',
+          fileName: suggestedName,
+          type: isMobile ? FileType.any : FileType.custom,
+          allowedExtensions: isMobile ? null : ['json'],
+          bytes: jsonBytes,
         );
+      }
+      if (outputPath == null || outputPath.trim().isEmpty) return;
+
+      // Masaüstünde saveFile yalnızca dosya yolunu döndürür; mobil (iOS/Android) ise
+      // verilen bytes verisini doğrudan hedef konuma kaydeder.
+      if (!isMobile || customSavePath != null) {
+        final finalPath = outputPath.toLowerCase().endsWith('.json')
+            ? outputPath
+            : '$outputPath.json';
+        await File(finalPath).writeAsString(jsonText);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Tüm ayarlar başarıyla kaydedildi: $finalPath')),
+          );
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Müsabaka yedeği başarıyla kaydedildi: $suggestedName')),
+          );
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -944,14 +954,22 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   Future<void> _importJson() async {
+    final isMobile = Platform.isIOS || Platform.isAndroid;
     final res = await FilePicker.platform.pickFiles(
       dialogTitle: 'Yedek veya JSON Kaydı Seç',
-      type: FileType.custom,
-      allowedExtensions: ['json'],
+      type: isMobile ? FileType.any : FileType.custom,
+      allowedExtensions: isMobile ? null : ['json'],
+      withData: true,
     );
-    if (res == null || res.files.single.path == null) return;
+    if (res == null || res.files.isEmpty) return;
+    final picked = res.files.single;
+    if (picked.bytes == null && (picked.path == null || picked.path!.trim().isEmpty)) {
+      return;
+    }
     try {
-      final raw = await File(res.files.single.path!).readAsString();
+      final raw = picked.bytes != null
+          ? utf8.decode(picked.bytes!, allowMalformed: true)
+          : await File(picked.path!).readAsString();
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
 
       if (decoded['format'] == 'badminton_masa_hakemi_full_backup_v2' &&

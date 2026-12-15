@@ -71,7 +71,7 @@ class _DictationSafeTextFieldState extends State<DictationSafeTextField> {
       maxLines: widget.maxLines,
       style: widget.style,
       textCapitalization:
-          widget.upperCase ? TextCapitalization.characters : TextCapitalization.none,
+          widget.upperCase ? TextCapitalization.none : TextCapitalization.none,
       decoration: effectiveDecoration,
       inputFormatters: formatters,
       onChanged: widget.onChanged,

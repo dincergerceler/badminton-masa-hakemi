@@ -723,7 +723,7 @@ class _RefereesTabState extends State<RefereesTab> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   TextField(
-                    textCapitalization: TextCapitalization.characters,
+                    textCapitalization: TextCapitalization.none,
                     inputFormatters: [TrUpperCaseFormatter()],
                     decoration: const InputDecoration(
                       prefixIcon: Icon(Icons.search, size: 18),
@@ -950,7 +950,7 @@ class _InlineSeansFieldState extends State<_InlineSeansField> {
             controller: _ctrl,
             textAlign: TextAlign.center,
             keyboardType: TextInputType.number,
-            textCapitalization: TextCapitalization.characters,
+            textCapitalization: TextCapitalization.none,
             inputFormatters: [TrUpperCaseFormatter()],
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
             decoration: InputDecoration(
@@ -1162,7 +1162,10 @@ class _BulkSeansDialogState extends State<_BulkSeansDialog> {
           TextField(
             controller: _ctrl,
             autofocus: true,
-            keyboardType: TextInputType.number,
+            keyboardType: Platform.isIOS
+                ? TextInputType.text
+                : TextInputType.number,
+            inputFormatters: const [TrNumericDictationFormatter(maxDigits: 4)],
             decoration: const InputDecoration(
               labelText: "Seans Sayısı (Boş = Temizle)",
             ),
@@ -1176,7 +1179,10 @@ class _BulkSeansDialogState extends State<_BulkSeansDialog> {
             backgroundColor: StudioPalette.emeraldAction,
             foregroundColor: Colors.white,
           ),
-          onPressed: () => Navigator.pop(context, _ctrl.text.trim()),
+          onPressed: () => Navigator.pop(
+            context,
+            TurkishSpokenNumberConverter.toDigits(_ctrl.text, maxDigits: 4),
+          ),
           icon: const Icon(Icons.check_rounded, size: 18),
           label: const Text("Uygula"),
         ),
@@ -1252,7 +1258,7 @@ class _EditRefereeDialogState extends State<_EditRefereeDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
-              textCapitalization: TextCapitalization.characters,
+              textCapitalization: TextCapitalization.none,
               inputFormatters: [TrUpperCaseFormatter()],
               controller: _adCtrl,
               decoration: const InputDecoration(
@@ -1286,10 +1292,11 @@ class _EditRefereeDialogState extends State<_EditRefereeDialog> {
             ),
             const SizedBox(height: 10),
             TextField(
-              textCapitalization: TextCapitalization.characters,
-              inputFormatters: [TrUpperCaseFormatter()],
+              inputFormatters: const [TrNumericDictationFormatter(maxDigits: 11)],
               controller: _tcCtrl,
-              keyboardType: TextInputType.number,
+              keyboardType: Platform.isIOS
+                  ? TextInputType.text
+                  : TextInputType.number,
               decoration: const InputDecoration(
                 labelText: "T.C. Kimlik No",
                 prefixIcon: Icon(Icons.badge_outlined, size: 19),
@@ -1297,9 +1304,13 @@ class _EditRefereeDialogState extends State<_EditRefereeDialog> {
             ),
             const SizedBox(height: 10),
             TextField(
-              textCapitalization: TextCapitalization.characters,
-              inputFormatters: [TrUpperCaseFormatter()],
+              inputFormatters: const [
+                TrNumericDictationFormatter(allowIbanPrefix: true, maxDigits: 24),
+              ],
               controller: _ibanCtrl,
+              keyboardType: Platform.isIOS
+                  ? TextInputType.text
+                  : TextInputType.text,
               decoration: const InputDecoration(
                 labelText: "IBAN (TR...)",
                 prefixIcon: Icon(Icons.account_balance_wallet_outlined, size: 19),
@@ -1310,10 +1321,11 @@ class _EditRefereeDialogState extends State<_EditRefereeDialog> {
               children: [
                 Expanded(
                   child: TextField(
-                    textCapitalization: TextCapitalization.characters,
-                    inputFormatters: [TrUpperCaseFormatter()],
+                    inputFormatters: const [TrNumericDictationFormatter(maxDigits: 13)],
                     controller: _telCtrl,
-                    keyboardType: TextInputType.phone,
+                    keyboardType: Platform.isIOS
+                        ? TextInputType.text
+                        : TextInputType.phone,
                     decoration: const InputDecoration(
                       labelText: "Telefon",
                       prefixIcon: Icon(Icons.phone_outlined, size: 18),
@@ -1323,10 +1335,11 @@ class _EditRefereeDialogState extends State<_EditRefereeDialog> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextField(
-                    textCapitalization: TextCapitalization.characters,
-                    inputFormatters: [TrUpperCaseFormatter()],
+                    inputFormatters: const [TrNumericDictationFormatter(maxDigits: 4)],
                     controller: _seansCtrl,
-                    keyboardType: TextInputType.number,
+                    keyboardType: Platform.isIOS
+                        ? TextInputType.text
+                        : TextInputType.number,
                     decoration: const InputDecoration(
                       labelText: "Seans Sayısı",
                       prefixIcon: Icon(Icons.confirmation_number_outlined, size: 18),
@@ -1337,7 +1350,7 @@ class _EditRefereeDialogState extends State<_EditRefereeDialog> {
             ),
             const SizedBox(height: 10),
             TextField(
-              textCapitalization: TextCapitalization.characters,
+              textCapitalization: TextCapitalization.none,
               inputFormatters: [TrUpperCaseFormatter()],
               controller: _yolCtrl,
               decoration: const InputDecoration(
@@ -1382,13 +1395,22 @@ class _EditRefereeDialogState extends State<_EditRefereeDialog> {
             foregroundColor: Colors.white,
           ),
           onPressed: () {
-            if (!tcOk(_tcCtrl.text)) {
+            final cleanTc = TurkishSpokenNumberConverter.toDigits(_tcCtrl.text, maxDigits: 11);
+            final cleanIban = TurkishSpokenNumberConverter.toDigits(
+              _ibanCtrl.text,
+              allowIbanPrefix: true,
+              maxDigits: 24,
+            );
+            final cleanTel = TurkishSpokenNumberConverter.toDigits(_telCtrl.text, maxDigits: 13);
+            final cleanSeans = TurkishSpokenNumberConverter.toDigits(_seansCtrl.text, maxDigits: 4);
+
+            if (!tcOk(cleanTc)) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text("T.C. Kimlik numarası geçersiz!")),
               );
               return;
             }
-            if (!ibanOk(_ibanCtrl.text)) {
+            if (!ibanOk(cleanIban)) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text("IBAN formatı geçersiz (TR + 24 rakam olmalı)!")),
               );
@@ -1399,10 +1421,10 @@ class _EditRefereeDialogState extends State<_EditRefereeDialog> {
               RefereeEntry(
                 ad: trUpper(_adCtrl.text.trim()),
                 tur: trUpper(_tur),
-                tc: _tcCtrl.text.trim(),
-                iban: fmtIban(_ibanCtrl.text),
-                tel: _telCtrl.text.trim(),
-                seans: _seansCtrl.text.trim(),
+                tc: cleanTc,
+                iban: fmtIban(cleanIban),
+                tel: cleanTel,
+                seans: cleanSeans,
                 yol: trUpper(_yolCtrl.text.trim()),
                 gsb: _gsb,
                 sec: widget.existing?.sec ?? false,

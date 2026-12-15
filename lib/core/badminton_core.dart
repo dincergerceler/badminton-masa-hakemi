@@ -38,7 +38,22 @@ const Map<String, String> kStageNames = <String, String>{
 };
 
 String trUpper(String s) {
-  return s
+  // iOS dikte / klavye bazen Türkçe karakterleri NFD (birleşik aksanlı) gönderir:
+  // örn. I+\u0307 (İ), s+\u0327 (ş), c+\u0327 (ç), g+\u0306 (ğ), u+\u0308 (ü), o+\u0308 (ö).
+  final nfc = s
+      .replaceAll('i\u0307', 'İ')
+      .replaceAll('I\u0307', 'İ')
+      .replaceAll('s\u0327', 'Ş')
+      .replaceAll('S\u0327', 'Ş')
+      .replaceAll('c\u0327', 'Ç')
+      .replaceAll('C\u0327', 'Ç')
+      .replaceAll('g\u0306', 'Ğ')
+      .replaceAll('G\u0306', 'Ğ')
+      .replaceAll('u\u0308', 'Ü')
+      .replaceAll('U\u0308', 'Ü')
+      .replaceAll('o\u0308', 'Ö')
+      .replaceAll('O\u0308', 'Ö');
+  return nfc
       .replaceAll('i', 'İ')
       .replaceAll('ı', 'I')
       .replaceAll('ğ', 'Ğ')

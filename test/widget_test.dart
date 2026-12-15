@@ -1420,5 +1420,28 @@ void main() {
     focusB.requestFocus();
     await tester.pump();
     expect(ctrl.text, 'İSMAİL EFE BİLİCİ');
+
+    // Türkçe NFD/NFC ve konuşulan rakam dönüşüm doğrulamaları
+    expect(trUpper('gidici'), 'GİDİCİ');
+    expect(trUpper('gI\u0307dI\u0307cI\u0307'), 'GİDİCİ');
+    expect(trUpper('s\u0327ahin c\u0327elik'), 'ŞAHİN ÇELİK');
+
+    expect(TurkishSpokenNumberConverter.toDigits('bir'), '1');
+    expect(TurkishSpokenNumberConverter.toDigits('iki yüz elli dört'), '254');
+    expect(TurkishSpokenNumberConverter.toDigits('ikiyüz elli dört'), '254');
+    expect(TurkishSpokenNumberConverter.toDigits('ikiyüzellidört'), '254');
+    expect(
+      TurkishSpokenNumberConverter.toDigits(
+        'sıfır beş yüz otuz iki yüz yirmi üç kırk beş altmış yedi',
+      ),
+      '05321234567',
+    );
+    expect(
+      TurkishSpokenNumberConverter.toDigits(
+        'tr sıfır dokuz iki yüz elli dört',
+        allowIbanPrefix: true,
+      ),
+      'TR09254',
+    );
   });
 }

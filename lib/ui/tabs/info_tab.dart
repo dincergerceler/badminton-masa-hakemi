@@ -245,7 +245,7 @@ class _InfoTabState extends State<InfoTab> {
                           const SizedBox(height: 8),
                           TextField(
                             controller: kurumCtrl,
-                            textCapitalization: TextCapitalization.characters,
+                            textCapitalization: TextCapitalization.none,
                             inputFormatters: [TrUpperCaseFormatter()],
                             decoration: const InputDecoration(
                               labelText: 'Üst Kurum Başlığı (Örn: BURSA GENÇLİK VE SPOR İL MÜDÜRLÜĞÜNE)',
@@ -254,7 +254,7 @@ class _InfoTabState extends State<InfoTab> {
                           ),
                           const SizedBox(height: 8),
                           TextField(
-                textCapitalization: TextCapitalization.characters,
+                textCapitalization: TextCapitalization.none,
                 inputFormatters: [TrUpperCaseFormatter()],
                             controller: girisCtrl,
                             maxLines: 2,
@@ -266,7 +266,7 @@ class _InfoTabState extends State<InfoTab> {
                           const SizedBox(height: 8),
                           TextField(
                             controller: bashakemCtrl,
-                            textCapitalization: TextCapitalization.characters,
+                            textCapitalization: TextCapitalization.none,
                             inputFormatters: [TrUpperCaseFormatter()],
                             decoration: const InputDecoration(
                               labelText: 'Alt Turnuva Başhakemi Adı',
@@ -342,7 +342,7 @@ class _InfoTabState extends State<InfoTab> {
                                       child: TextFormField(
                                         initialValue: working[cat]![i][0],
                                         textAlign: TextAlign.center,
-                                        textCapitalization: TextCapitalization.characters,
+                                        textCapitalization: TextCapitalization.none,
                                         inputFormatters: [TrUpperCaseFormatter()],
                                         decoration: const InputDecoration(
                                           labelText: 'Sıra',
@@ -356,7 +356,7 @@ class _InfoTabState extends State<InfoTab> {
                                       flex: 5,
                                       child: TextFormField(
                                         initialValue: working[cat]![i][1],
-                                        textCapitalization: TextCapitalization.characters,
+                                        textCapitalization: TextCapitalization.none,
                                         inputFormatters: [TrUpperCaseFormatter()],
                                         decoration: InputDecoration(
                                           labelText: widget.mode.isTeamMode
@@ -375,7 +375,7 @@ class _InfoTabState extends State<InfoTab> {
                                           initialValue: working[cat]![i].length > 2
                                               ? working[cat]![i][2]
                                               : '',
-                                          textCapitalization: TextCapitalization.characters,
+                                          textCapitalization: TextCapitalization.none,
                                           inputFormatters: [TrUpperCaseFormatter()],
                                           decoration: const InputDecoration(
                                             labelText: 'Kulübü',
@@ -1527,7 +1527,7 @@ class _InfoTabState extends State<InfoTab> {
           const SizedBox(height: 12),
         ],
         TextField(
-          textCapitalization: TextCapitalization.characters,
+          textCapitalization: TextCapitalization.none,
           inputFormatters: [TrUpperCaseFormatter()],
           controller: _kapsamCtrl,
           onChanged: (_) => _syncToModelLive(),
@@ -1538,7 +1538,7 @@ class _InfoTabState extends State<InfoTab> {
         ),
         const SizedBox(height: 10),
         TextField(
-          textCapitalization: TextCapitalization.characters,
+          textCapitalization: TextCapitalization.none,
           inputFormatters: [TrUpperCaseFormatter()],
           controller: _adCtrl,
           onChanged: (_) => _syncToModelLive(),
@@ -1552,7 +1552,7 @@ class _InfoTabState extends State<InfoTab> {
           children: [
             Expanded(
               child: TextField(
-                textCapitalization: TextCapitalization.characters,
+                textCapitalization: TextCapitalization.none,
                 inputFormatters: [TrUpperCaseFormatter()],
                 controller: _tarihCtrl,
                 readOnly: true,
@@ -1575,7 +1575,7 @@ class _InfoTabState extends State<InfoTab> {
             const SizedBox(width: 10),
             Expanded(
               child: TextField(
-                textCapitalization: TextCapitalization.characters,
+                textCapitalization: TextCapitalization.none,
                 inputFormatters: [TrUpperCaseFormatter()],
                 controller: _bashakemCtrl,
                 onChanged: (_) => _syncToModelLive(),
@@ -1589,7 +1589,7 @@ class _InfoTabState extends State<InfoTab> {
         ),
         const SizedBox(height: 10),
         TextField(
-          textCapitalization: TextCapitalization.characters,
+          textCapitalization: TextCapitalization.none,
           inputFormatters: [TrUpperCaseFormatter()],
           controller: _yerCtrl,
           onChanged: (_) => _syncToModelLive(),

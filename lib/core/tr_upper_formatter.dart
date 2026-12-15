@@ -96,9 +96,11 @@ String _toLowerChar(String ch) {
   }
 }
 
-/// iOS'ta sesli dikte (composing) sirasinda metne mudahale etmeyip
-/// konusma bitip birlestirme tamamlandiktan sonra kelimelerin ilk harfini buyutur.
-/// Windows/diger platformlarda TAM BUYUK HARF kuralini korur.
+/// iOS'ta sesli dikte sirasinda Flutter'dan UITextInput'a geri metin yazmak
+/// uzun cumlelerde dikte mikrofonunu aninda kestigi icin iOS'ta formatlayici
+/// metne hic mudahale etmez (kayit aninda normalize edilir).
+/// Windows/Android'de ise yalnizca IME composing aktif degilken buyuk harfe cevirir;
+/// boylece Windows Sesle Yazma (Win+H) da kesintisiz calisir.
 class TrUpperCaseFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
@@ -106,21 +108,12 @@ class TrUpperCaseFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     if (Platform.isIOS) {
-      // iOS sesli dikte veya tahmini yazim sirasinda composing aktifken
-      // metne dokunmak dikte motorunu durdurabildigi icin oldugu gibi birakir.
-      if (newValue.composing.isValid && !newValue.composing.isCollapsed) {
-        return newValue;
-      }
-      // Dikte bittiginde metin degismisse kelimelerin ilk harfini buyut
-      final titled = formatTextForPlatform(newValue.text);
-      if (titled == newValue.text) {
-        return newValue;
-      }
-      return TextEditingValue(
-        text: titled,
-        selection: newValue.selection,
-        composing: TextRange.empty,
-      );
+      return newValue;
+    }
+
+    // Windows (Win+H) veya Android sesli yazma / IME birlestirme aktifken metne dokunma
+    if (newValue.composing.isValid && !newValue.composing.isCollapsed) {
+      return newValue;
     }
 
     final upper = trUpper(newValue.text);

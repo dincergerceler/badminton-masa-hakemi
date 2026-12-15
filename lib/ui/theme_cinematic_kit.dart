@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/embedded_logos.dart';
 import '../core/school_sports_mode.dart';
 import '../core/ui_sound_service.dart';
+import '../core/windows_voice_typing.dart';
 import 'animated_category_icons.dart';
 import 'live_broadcast_studio_dialog.dart';
 import 'studio_dialog_frame.dart';
@@ -1869,6 +1870,18 @@ class UiThemeTopHeaderBar extends StatelessWidget implements PreferredSizeWidget
             lightHeader: spec.lightHeaderText,
             compact: compact || veryCompact,
             shapeOverride: _pillShape(),
+          ),
+          const SizedBox(width: 5),
+        ],
+        if (Platform.isWindows && !veryCompact) ...[
+          Focus(
+            canRequestFocus: false,
+            descendantsAreFocusable: false,
+            child: iconPill(
+              tooltip: 'Mikrofonla Sesli Yaz (Win + H) — Aktif kutuya sesle yazın',
+              icon: Icons.mic_rounded,
+              onTap: () => WindowsVoiceTyping.trigger(),
+            ),
           ),
           const SizedBox(width: 5),
         ],

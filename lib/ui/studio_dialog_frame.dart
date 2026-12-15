@@ -1,5 +1,7 @@
+import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import '../core/ui_sound_service.dart';
+import '../core/windows_voice_typing.dart';
 import 'theme_cinematic_kit.dart';
 import 'ui_template_shell.dart';
 
@@ -194,6 +196,24 @@ class _StudioDialogFrameState extends State<StudioDialogFrame> {
                               if (widget.headerTrailing != null) ...[
                                 const SizedBox(width: 10),
                                 widget.headerTrailing!,
+                              ],
+                              if (Platform.isWindows) ...[
+                                const SizedBox(width: 4),
+                                Focus(
+                                  canRequestFocus: false,
+                                  descendantsAreFocusable: false,
+                                  child: IconButton(
+                                    tooltip: 'Mikrofonla Sesli Yaz (Win + H)',
+                                    onPressed: () => WindowsVoiceTyping.trigger(),
+                                    icon: Icon(
+                                      Icons.mic_rounded,
+                                      color: isLightHdr
+                                          ? titleColor.withOpacity(0.90)
+                                          : activeSpec.primaryColor,
+                                      size: 19,
+                                    ),
+                                  ),
+                                ),
                               ],
                               const SizedBox(width: 4),
                               IconButton(

@@ -17,6 +17,7 @@ import 'core/pool_service.dart';
 import 'core/pdf_service.dart';
 import 'core/storage_service.dart';
 import 'core/ui_sound_service.dart';
+import 'core/windows_voice_typing.dart';
 import 'ui/live_broadcast_studio_dialog.dart';
 import 'ui/theme_cinematic_kit.dart';
 import 'ui/theme_nav_icons.dart';
@@ -208,8 +209,10 @@ Future<void> main() async {
 }
 
 /// Telefon (iOS/Android) yatay ekranında uygulamayı kenardan kenara %100 tam ekran
-/// olacak şekilde masaüstü 1:1 görünüm oranıyla ölçekler. Windows/iPad'de dokunmaz.
-class IosLandscapeViewportScaler extends StatelessWidget {
+/// olacak şekilde masaüstü 1:1 görünüm oranıyla ölçekler ve yalnızca mobilde
+/// iki parmakla yakınlaştırma/uzaklaştırma (pinch-to-zoom) desteği sunar.
+/// Windows/iPad'de hiçbir değişiklik yapmaz.
+class IosLandscapeViewportScaler extends StatefulWidget {
   final Widget child;
   final bool forceEnable;
 
@@ -220,12 +223,35 @@ class IosLandscapeViewportScaler extends StatelessWidget {
   });
 
   @override
+  State<IosLandscapeViewportScaler> createState() =>
+      _IosLandscapeViewportScalerState();
+}
+
+class _IosLandscapeViewportScalerState
+    extends State<IosLandscapeViewportScaler> {
+  final TransformationController _zoomCtrl = TransformationController();
+  double _zoomScale = 1.0;
+
+  @override
+  void dispose() {
+    _zoomCtrl.dispose();
+    super.dispose();
+  }
+
+  void _resetZoom() {
+    _zoomCtrl.value = Matrix4.identity();
+    if (_zoomScale != 1.0) {
+      setState(() => _zoomScale = 1.0);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
-    final isMobilePhone = forceEnable ||
+    final isMobilePhone = widget.forceEnable ||
         ((Platform.isIOS || Platform.isAndroid) && mq.size.shortestSide < 600);
     if (!isMobilePhone) {
-      return child;
+      return widget.child;
     }
 
     final fullW = math.max(320.0, mq.size.width);
@@ -234,9 +260,10 @@ class IosLandscapeViewportScaler extends StatelessWidget {
     // Telefonun tam ekran boyutuna sıfır kenar boşluğu ile oturacak 1:1 masaüstü tuvali
     const double minVirtualW = 1180.0;
     const double minVirtualH = 680.0;
-    final double scale = math.min(fullW / minVirtualW, fullH / minVirtualH).clamp(0.42, 1.0);
+    final double scale =
+        math.min(fullW / minVirtualW, fullH / minVirtualH).clamp(0.42, 1.0);
     if (scale >= 0.99) {
-      return child;
+      return widget.child;
     }
 
     final virtualW = fullW / scale;
@@ -256,7 +283,7 @@ class IosLandscapeViewportScaler extends StatelessWidget {
       0,
     );
 
-    return SizedBox.expand(
+    final scaledViewport = SizedBox.expand(
       child: FittedBox(
         fit: BoxFit.fill,
         alignment: Alignment.center,
@@ -271,10 +298,76 @@ class IosLandscapeViewportScaler extends StatelessWidget {
               viewInsets: scaledInsets,
               textScaler: const TextScaler.linear(1.06),
             ),
-            child: child,
+            child: widget.child,
           ),
         ),
       ),
+    );
+
+    final isZoomed = _zoomScale > 1.03;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        InteractiveViewer(
+          transformationController: _zoomCtrl,
+          minScale: 1.0,
+          maxScale: 3.0,
+          panEnabled: isZoomed,
+          scaleEnabled: true,
+          boundaryMargin: EdgeInsets.zero,
+          onInteractionUpdate: (_) {
+            final s = _zoomCtrl.value.getMaxScaleOnAxis();
+            if ((s > 1.03) != isZoomed || (s - _zoomScale).abs() > 0.08) {
+              setState(() => _zoomScale = s.clamp(1.0, 3.0));
+            }
+          },
+          onInteractionEnd: (_) {
+            final s = _zoomCtrl.value.getMaxScaleOnAxis();
+            if (s <= 1.04) {
+              _resetZoom();
+            } else {
+              setState(() => _zoomScale = s.clamp(1.0, 3.0));
+            }
+          },
+          child: scaledViewport,
+        ),
+        if (isZoomed)
+          Positioned(
+            right: 14,
+            bottom: 12,
+            child: Material(
+              color: const Color(0xCC0F172A),
+              shape: const StadiumBorder(
+                side: BorderSide(color: Color(0x8834D399), width: 1.2),
+              ),
+              elevation: 4,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: _resetZoom,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.zoom_out_map_rounded,
+                          size: 14, color: Colors.white),
+                      const SizedBox(width: 5),
+                      Text(
+                        '${_zoomScale.toStringAsFixed(1)}x • Sıfırla',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -1852,6 +1945,31 @@ class _HomeShellState extends State<HomeShell> {
                       currentTournament: _current,
                       mode: _mode,
                     ),
+                  ),
+                ),
+              ),
+            if (Platform.isWindows && MediaQuery.of(context).size.width >= 500)
+              Focus(
+                canRequestFocus: false,
+                descendantsAreFocusable: false,
+                child: Tooltip(
+                  message: 'Mikrofonla Sesli Yaz (Win + H) — Aktif kutuya sesle yazın',
+                  child: IconButton(
+                    icon: Icon(
+                      Icons.mic_rounded,
+                      size: 20,
+                      color: lightHdr ? Colors.white : Theme.of(context).colorScheme.primary,
+                    ),
+                    onPressed: () {
+                      final ok = WindowsVoiceTyping.trigger();
+                      if (!ok && mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Sesle yazmak için metin kutusundayken Win + H tuşlarına basın.'),
+                          ),
+                        );
+                      }
+                    },
                   ),
                 ),
               ),

@@ -1,15 +1,11 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../core/tr_upper_formatter.dart';
+import '../core/windows_voice_typing.dart';
 
-/// iOS klavye ile sesli dikte yaparken kelimenin ilk hecesinde
+/// iOS klavye ve Windows Sesle Yazma (Win+H) ile uzun cümlelerde dikte
 /// kesilmesini önleyen güvenli metin kutusu yardımcısı.
-///
-/// Kullanım örneği:
-/// DictationSafeTextField(
-///   controller: _sehirController,
-///   labelText: 'Şehir / Turnuva Adı',
-///   upperCase: true,
-/// )
 class DictationSafeTextField extends StatefulWidget {
   final TextEditingController controller;
   final String? labelText;
@@ -54,39 +50,31 @@ class _DictationSafeTextFieldState extends State<DictationSafeTextField> {
   @override
   Widget build(BuildContext context) {
     final formatters = <TextInputFormatter>[
-      if (widget.upperCase) _UpperCasePreservingSelectionFormatter(),
+      if (widget.upperCase && !Platform.isIOS) TrUpperCaseFormatter(),
     ];
 
-    final effectiveDecoration = widget.decoration ??
+    final baseDecoration = widget.decoration ??
         InputDecoration(
           labelText: widget.labelText,
           hintText: widget.hintText,
           border: const OutlineInputBorder(),
         );
+    final effectiveDecoration = Platform.isWindows && baseDecoration.suffixIcon == null
+        ? baseDecoration.copyWith(
+            suffixIcon: WindowsVoiceMicButton(focusNode: _focusNode),
+          )
+        : baseDecoration;
 
     return TextField(
       controller: widget.controller,
       focusNode: _focusNode,
       maxLines: widget.maxLines,
       style: widget.style,
+      textCapitalization:
+          widget.upperCase ? TextCapitalization.words : TextCapitalization.none,
       decoration: effectiveDecoration,
       inputFormatters: formatters,
       onChanged: widget.onChanged,
-    );
-  }
-}
-
-class _UpperCasePreservingSelectionFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final upperText = newValue.text.toUpperCase();
-    return TextEditingValue(
-      text: upperText,
-      selection: newValue.selection,
-      composing: newValue.composing,
     );
   }
 }

@@ -565,6 +565,7 @@ class _PlayersTabState extends State<PlayersTab> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                     TextField(
+                      textCapitalization: TextCapitalization.characters,
                       inputFormatters: [TrUpperCaseFormatter()],
                       controller: teamCtrl,
                       focusNode: teamFocus,
@@ -580,6 +581,7 @@ class _PlayersTabState extends State<PlayersTab> {
                     ),
                     const SizedBox(height: 8),
                     TextField(
+                      textCapitalization: TextCapitalization.characters,
                       inputFormatters: [TrUpperCaseFormatter()],
                       controller: kulupCtrl,
                       focusNode: kulupFocus,
@@ -597,6 +599,7 @@ class _PlayersTabState extends State<PlayersTab> {
                       children: [
                         Expanded(
                           child: TextField(
+                            textCapitalization: TextCapitalization.characters,
                             inputFormatters: [TrUpperCaseFormatter()],
                             controller: antrenorCtrl,
                             focusNode: antrenorFocus,
@@ -613,6 +616,7 @@ class _PlayersTabState extends State<PlayersTab> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: TextField(
+                            textCapitalization: TextCapitalization.characters,
                             inputFormatters: [TrUpperCaseFormatter()],
                             controller: antrenor2Ctrl,
                             focusNode: antrenor2Focus,
@@ -644,6 +648,7 @@ class _PlayersTabState extends State<PlayersTab> {
                                 builder: (fieldCtx) {
                                   final pIdx = row * 2 + col;
                                   return TextField(
+                                    textCapitalization: TextCapitalization.characters,
                                     inputFormatters: [TrUpperCaseFormatter()],
                                     controller: playerCtrls[pIdx],
                                     focusNode: playerFocuses[pIdx],
@@ -678,6 +683,7 @@ class _PlayersTabState extends State<PlayersTab> {
                     ),
                     const SizedBox(height: 6),
                     TextField(
+                      textCapitalization: TextCapitalization.characters,
                       inputFormatters: [TrUpperCaseFormatter()],
                       controller: bulkLinesCtrl,
                       maxLines: 3,
@@ -1409,6 +1415,7 @@ class _PlayersTabState extends State<PlayersTab> {
                         children: [
                           Expanded(
                             child: TextField(
+                textCapitalization: TextCapitalization.characters,
                 inputFormatters: [TrUpperCaseFormatter()],
                               controller: searchCtrl,
                               onChanged: (_) => setDialogState(() {}),
@@ -2115,6 +2122,7 @@ class _PlayersTabState extends State<PlayersTab> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
                 TextField(
+                  textCapitalization: TextCapitalization.characters,
                   inputFormatters: [TrUpperCaseFormatter()],
                   controller: teamCtrl,
                   autofocus: true,
@@ -2127,6 +2135,7 @@ class _PlayersTabState extends State<PlayersTab> {
                 ),
                 const SizedBox(height: 10),
                 TextField(
+                  textCapitalization: TextCapitalization.characters,
                   inputFormatters: [TrUpperCaseFormatter()],
                   controller: kulupCtrl,
                   decoration: const InputDecoration(
@@ -2146,6 +2155,7 @@ class _PlayersTabState extends State<PlayersTab> {
                     children: [
                       Expanded(
                         child: TextField(
+                          textCapitalization: TextCapitalization.characters,
                           inputFormatters: [TrUpperCaseFormatter()],
                           controller: playerCtrls[row * 2],
                           decoration: InputDecoration(
@@ -2158,6 +2168,7 @@ class _PlayersTabState extends State<PlayersTab> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: TextField(
+                          textCapitalization: TextCapitalization.characters,
                           inputFormatters: [TrUpperCaseFormatter()],
                           controller: playerCtrls[row * 2 + 1],
                           decoration: InputDecoration(
@@ -2181,6 +2192,7 @@ class _PlayersTabState extends State<PlayersTab> {
                   children: [
                     Expanded(
                       child: TextField(
+                        textCapitalization: TextCapitalization.characters,
                         inputFormatters: [TrUpperCaseFormatter()],
                         controller: coach1Ctrl,
                         decoration: const InputDecoration(
@@ -2194,6 +2206,7 @@ class _PlayersTabState extends State<PlayersTab> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
+                        textCapitalization: TextCapitalization.characters,
                         inputFormatters: [TrUpperCaseFormatter()],
                         controller: coach2Ctrl,
                         decoration: const InputDecoration(
@@ -3738,6 +3751,7 @@ class _SchoolTeamEditDialogState extends State<_SchoolTeamEditDialog> {
             ),
             const SizedBox(height: 12),
             TextField(
+              textCapitalization: TextCapitalization.characters,
               inputFormatters: [TrUpperCaseFormatter()],
               controller: _schoolCtrl,
               focusNode: _schoolFocus,
@@ -3761,6 +3775,7 @@ class _SchoolTeamEditDialogState extends State<_SchoolTeamEditDialog> {
                 children: [
                   Expanded(
                     child: TextField(
+                      textCapitalization: TextCapitalization.characters,
                       inputFormatters: [TrUpperCaseFormatter()],
                       controller: _playerCtrls[row * 2],
                       focusNode: _playerFocuses[row * 2],
@@ -3778,6 +3793,7 @@ class _SchoolTeamEditDialogState extends State<_SchoolTeamEditDialog> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: TextField(
+                      textCapitalization: TextCapitalization.characters,
                       inputFormatters: [TrUpperCaseFormatter()],
                       controller: _playerCtrls[row * 2 + 1],
                       focusNode: _playerFocuses[row * 2 + 1],
@@ -3813,6 +3829,7 @@ class _SchoolTeamEditDialogState extends State<_SchoolTeamEditDialog> {
               children: [
                 Expanded(
                   child: TextField(
+                    textCapitalization: TextCapitalization.characters,
                     inputFormatters: [TrUpperCaseFormatter()],
                     controller: _coachCtrls[0],
                     focusNode: _coachFocuses[0],
@@ -3828,6 +3845,7 @@ class _SchoolTeamEditDialogState extends State<_SchoolTeamEditDialog> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
+                    textCapitalization: TextCapitalization.characters,
                     inputFormatters: [TrUpperCaseFormatter()],
                     controller: _coachCtrls[1],
                     focusNode: _coachFocuses[1],
@@ -4068,6 +4086,7 @@ class _PlayerEntryDialogState extends State<_PlayerEntryDialog> {
               children: [
                 Expanded(
                   child: TextField(
+                    textCapitalization: TextCapitalization.characters,
                     inputFormatters: [TrUpperCaseFormatter()],
                     controller: _p1Ctrl,
                     focusNode: _p1Focus,
@@ -4106,6 +4125,7 @@ class _PlayerEntryDialogState extends State<_PlayerEntryDialog> {
                 ),
                 Expanded(
                   child: TextField(
+                    textCapitalization: TextCapitalization.characters,
                     inputFormatters: [TrUpperCaseFormatter()],
                     controller: _p2Ctrl,
                     focusNode: _p2Focus,
@@ -4125,6 +4145,7 @@ class _PlayerEntryDialogState extends State<_PlayerEntryDialog> {
             ),
           ] else ...[
             TextField(
+              textCapitalization: TextCapitalization.characters,
               inputFormatters: [TrUpperCaseFormatter()],
               controller: _nameCtrl,
               focusNode: _nameFocus,
@@ -4149,6 +4170,7 @@ class _PlayerEntryDialogState extends State<_PlayerEntryDialog> {
           ],
           const SizedBox(height: 10),
           TextField(
+            textCapitalization: TextCapitalization.characters,
             inputFormatters: [TrUpperCaseFormatter()],
             controller: _clubCtrl,
             focusNode: _clubFocus,
@@ -4161,6 +4183,7 @@ class _PlayerEntryDialogState extends State<_PlayerEntryDialog> {
           ),
           const SizedBox(height: 10),
           TextField(
+            textCapitalization: TextCapitalization.characters,
             inputFormatters: [TrUpperCaseFormatter()],
             controller: _coachCtrl,
             focusNode: _coachFocus,
@@ -4456,6 +4479,7 @@ class _BulkDoublesPasteDialogState extends State<_BulkDoublesPasteDialog> {
             children: [
               Expanded(
                 child: TextField(
+                  textCapitalization: TextCapitalization.characters,
                   inputFormatters: [TrUpperCaseFormatter()],
                   controller: _clubCtrl,
                   focusNode: _clubFocus,
@@ -4474,6 +4498,7 @@ class _BulkDoublesPasteDialogState extends State<_BulkDoublesPasteDialog> {
               const SizedBox(width: 8),
               Expanded(
                 child: TextField(
+                  textCapitalization: TextCapitalization.characters,
                   inputFormatters: [TrUpperCaseFormatter()],
                   controller: _coachCtrl,
                   focusNode: _coachFocus,
@@ -4577,6 +4602,7 @@ class _BulkDoublesPasteDialogState extends State<_BulkDoublesPasteDialog> {
                     ),
                     Expanded(
                       child: TextField(
+                        textCapitalization: TextCapitalization.characters,
                         inputFormatters: [TrUpperCaseFormatter()],
                         controller: row.leftCtrl,
                         focusNode: row.leftFocus,
@@ -4615,6 +4641,7 @@ class _BulkDoublesPasteDialogState extends State<_BulkDoublesPasteDialog> {
                     ),
                     Expanded(
                       child: TextField(
+                        textCapitalization: TextCapitalization.characters,
                         inputFormatters: [TrUpperCaseFormatter()],
                         controller: row.rightCtrl,
                         focusNode: row.rightFocus,
@@ -4844,6 +4871,7 @@ class _BulkSinglesPasteDialogState extends State<_BulkSinglesPasteDialog> {
               children: [
                 Expanded(
                   child: TextField(
+                    textCapitalization: TextCapitalization.characters,
                     inputFormatters: [TrUpperCaseFormatter()],
                     controller: _clubCtrl,
                     focusNode: _clubFocus,
@@ -4861,6 +4889,7 @@ class _BulkSinglesPasteDialogState extends State<_BulkSinglesPasteDialog> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
+                    textCapitalization: TextCapitalization.characters,
                     inputFormatters: [TrUpperCaseFormatter()],
                     controller: _coachCtrl,
                     focusNode: _coachFocus,
@@ -4900,6 +4929,7 @@ class _BulkSinglesPasteDialogState extends State<_BulkSinglesPasteDialog> {
             ),
             const SizedBox(height: 6),
             TextField(
+              textCapitalization: TextCapitalization.characters,
               inputFormatters: [TrUpperCaseFormatter()],
               controller: _bulkCtrl,
               focusNode: _bulkFocus,

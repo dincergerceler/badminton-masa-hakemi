@@ -1,106 +1,136 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'badminton_core.dart';
 
-/// iOS'ta kelimelerin ilk harfini buyuk (Title Case - Turkce uyumlu) yapar;
-/// Windows/macOS/Android gibi diger platformlarda orijinal TAM BUYUK HARF davranisini korur.
+/// Tüm platformlarda (Windows, iOS, Android, macOS) Türkçe TAM BÜYÜK HARF kuralını uygular.
 String formatTextForPlatform(String text) {
-  if (!Platform.isIOS) {
-    return trUpper(text);
+  return trUpper(text);
+}
+
+/// iOS'ta sesli dikte (mikrofon) sırasında uzun cümlelerin kesilmesini önlerken,
+/// konuşma durduğunda (1.8 sn sessizlik) veya başka kutuya geçildiğinde (unfocus)
+/// metni otomatik olarak Türkçe TAM BÜYÜK HARFE (trUpper) dönüştüren koruyucu.
+///
+/// Yalnızca [TrUpperCaseFormatter] kullanan alanları (Turnuva, Sporcu, Takım, Okul,
+/// Kulüp, Antrenör, Hakem vb.) etkiler; Supabase URL / API Key / Gizli Anahtar
+/// kutularına kesinlikle dokunmaz.
+class IosDictationUppercaseGuard {
+  static bool _listeningFocus = false;
+  static FocusNode? _trackedNode;
+  static TextEditingController? _trackedController;
+  static Timer? _silenceTimer;
+
+  /// Aktif kutuyu izlemeye alır ve 1.8 sn sessizlikte ya da odak değiştiğinde
+  /// metni Türkçe TAM BÜYÜK HARFE çevirir.
+  static void notifyUppercaseFieldEdited({
+    bool forceForTest = false,
+    Duration silenceDelay = const Duration(milliseconds: 1800),
+  }) {
+    if (!forceForTest && !Platform.isIOS) return;
+    _ensureFocusListener();
+
+    final focus = FocusManager.instance.primaryFocus;
+    final ctrl = _findControllerForFocus(focus);
+    if (ctrl != null) {
+      _trackedNode = focus;
+      _trackedController = ctrl;
+    }
+
+    _silenceTimer?.cancel();
+    _silenceTimer = Timer(silenceDelay, () {
+      _applyUppercaseToTracked(requireCollapsedComposing: true);
+    });
   }
-  if (text.isEmpty) return text;
 
-  final buffer = StringBuffer();
-  bool capitalizeNext = true;
+  static void _ensureFocusListener() {
+    if (_listeningFocus) return;
+    _listeningFocus = true;
+    FocusManager.instance.addListener(_onGlobalFocusChanged);
+  }
 
-  for (int i = 0; i < text.length; i++) {
-    final ch = text[i];
-    if (capitalizeNext) {
-      if (_isLetter(ch)) {
-        buffer.write(_toUpperChar(ch));
-        capitalizeNext = false;
-      } else {
-        buffer.write(ch);
-      }
-    } else {
-      if (_isWordBoundary(ch)) {
-        buffer.write(ch);
-        capitalizeNext = true;
-      } else {
-        buffer.write(_toLowerChar(ch));
-      }
+  static void _onGlobalFocusChanged() {
+    final current = FocusManager.instance.primaryFocus;
+    if (_trackedNode != null && current != _trackedNode) {
+      _silenceTimer?.cancel();
+      _applyUppercaseToTracked(requireCollapsedComposing: false);
+      _trackedNode = null;
+      _trackedController = null;
     }
   }
 
-  return buffer.toString();
-}
+  static void _applyUppercaseToTracked({required bool requireCollapsedComposing}) {
+    final ctrl = _trackedController;
+    if (ctrl == null) return;
+    try {
+      final val = ctrl.value;
+      if (requireCollapsedComposing &&
+          val.composing.isValid &&
+          !val.composing.isCollapsed) {
+        return;
+      }
+      final upper = trUpper(val.text);
+      if (upper == val.text) return;
+      final clampedSelection = TextSelection(
+        baseOffset: val.selection.baseOffset.clamp(0, upper.length),
+        extentOffset: val.selection.extentOffset.clamp(0, upper.length),
+      );
+      ctrl.value = TextEditingValue(
+        text: upper,
+        selection: val.selection.isValid
+            ? clampedSelection
+            : TextSelection.collapsed(offset: upper.length),
+        composing: TextRange.empty,
+      );
+    } catch (_) {
+      _trackedController = null;
+      _trackedNode = null;
+    }
+  }
 
-bool _isLetter(String ch) {
-  return RegExp(r'[A-Za-zÇĞİÖŞÜçğıöşü]').hasMatch(ch);
-}
+  static TextEditingController? _findControllerForFocus(FocusNode? node) {
+    final ctx = node?.context;
+    if (ctx == null) return null;
 
-bool _isWordBoundary(String ch) {
-  return ch == ' ' ||
-      ch == '\n' ||
-      ch == '\t' ||
-      ch == '-' ||
-      ch == '/' ||
-      ch == '(' ||
-      ch == '[' ||
-      ch == '.';
-}
+    if (ctx is StatefulElement && ctx.state is EditableTextState) {
+      return (ctx.state as EditableTextState).widget.controller;
+    }
+    final ancestor = ctx.findAncestorStateOfType<EditableTextState>();
+    if (ancestor != null) {
+      return ancestor.widget.controller;
+    }
+    TextEditingController? found;
+    void visitor(Element el) {
+      if (found != null) return;
+      if (el is StatefulElement && el.state is EditableTextState) {
+        found = (el.state as EditableTextState).widget.controller;
+        return;
+      }
+      el.visitChildren(visitor);
+    }
 
-String _toUpperChar(String ch) {
-  switch (ch) {
-    case 'i':
-    case 'İ':
-      return 'İ';
-    case 'ı':
-    case 'I':
-      return 'I';
-    case 'ğ':
-      return 'Ğ';
-    case 'ü':
-      return 'Ü';
-    case 'ş':
-      return 'Ş';
-    case 'ö':
-      return 'Ö';
-    case 'ç':
-      return 'Ç';
-    default:
-      return ch.toUpperCase();
+    ctx.visitChildElements(visitor);
+    return found;
+  }
+
+  @visibleForTesting
+  static void resetForTest() {
+    _silenceTimer?.cancel();
+    _silenceTimer = null;
+    _trackedNode = null;
+    _trackedController = null;
   }
 }
 
-String _toLowerChar(String ch) {
-  switch (ch) {
-    case 'I':
-    case 'ı':
-      return 'ı';
-    case 'İ':
-    case 'i':
-      return 'i';
-    case 'Ğ':
-      return 'ğ';
-    case 'Ü':
-      return 'ü';
-    case 'Ş':
-      return 'ş';
-    case 'Ö':
-      return 'ö';
-    case 'Ç':
-      return 'ç';
-    default:
-      return ch.toLowerCase();
-  }
-}
-
-/// iOS'ta sesli dikte sirasinda Flutter'dan UITextInput'a geri metin yazmak
-/// uzun cumlelerde dikte mikrofonunu aninda kestigi icin iOS'ta formatlayici
-/// metne hic mudahale etmez (kayit aninda normalize edilir).
-/// Windows/Android'de ise yalnizca IME composing aktif degilken buyuk harfe cevirir;
-/// boylece Windows Sesle Yazma (Win+H) da kesintisiz calisir.
+/// Tüm platformlarda Türkçe TAM BÜYÜK HARF kuralını uygular.
+///
+/// - **iOS:** Sesli dikte sırasında Flutter'dan `UITextInput`'a anlık metin geri
+///   yazmak uzun cümlelerde mikrofonu kestiği için yazarken metne müdahale etmez;
+///   [IosDictationUppercaseGuard] ile konuşma durduğunda (1.8 sn) veya kutudan
+///   çıkıldığında otomatik olarak TAM BÜYÜK HARFE çevirir.
+/// - **Windows / Android / macOS:** IME/sesli yazma (`composing`) aktif değilken
+///   anında Türkçe TAM BÜYÜK HARFE çevirir.
 class TrUpperCaseFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
@@ -108,10 +138,11 @@ class TrUpperCaseFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     if (Platform.isIOS) {
+      IosDictationUppercaseGuard.notifyUppercaseFieldEdited();
       return newValue;
     }
 
-    // Windows (Win+H) veya Android sesli yazma / IME birlestirme aktifken metne dokunma
+    // Windows (Win+H) veya Android sesli yazma / IME birleştirme aktifken metne dokunma
     if (newValue.composing.isValid && !newValue.composing.isCollapsed) {
       return newValue;
     }
@@ -126,7 +157,7 @@ class TrUpperCaseFormatter extends TextInputFormatter {
   }
 }
 
-/// Yeni olusturulacak sayfa ve formlarda otomatik bicimlendirme icin yardimci liste.
+/// Yeni oluşturulacak sayfa ve formlarda otomatik biçimlendirme için yardımcı liste.
 List<TextInputFormatter> kTrUpperFormatters = <TextInputFormatter>[
   TrUpperCaseFormatter(),
 ];

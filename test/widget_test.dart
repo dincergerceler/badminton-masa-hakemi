@@ -4,6 +4,7 @@ import 'package:badminton_masa_hakemi/core/school_sports_mode.dart';
 import 'package:badminton_masa_hakemi/core/smart_draw_engine.dart';
 import 'package:badminton_masa_hakemi/core/team_match_model.dart';
 import 'package:badminton_masa_hakemi/core/tournament_stats.dart';
+import 'package:badminton_masa_hakemi/core/tr_upper_formatter.dart';
 import 'package:badminton_masa_hakemi/core/ui_sound_service.dart';
 import 'package:badminton_masa_hakemi/main.dart' show IosLandscapeViewportScaler;
 import 'package:badminton_masa_hakemi/ui/il_draw_animation_dialog.dart';
@@ -1364,5 +1365,60 @@ void main() {
     expect(capturedVirtualSize!.width, greaterThanOrEqualTo(1180));
     expect(capturedVirtualSize!.height, greaterThanOrEqualTo(679));
     expect(find.text('Grup Puan Durumları'), findsOneWidget);
+  });
+
+  testWidgets('IosDictationUppercaseGuard converts dictated text to Turkish ALL-CAPS after silence without cutting off dictation', (
+    WidgetTester tester,
+  ) async {
+    expect(formatTextForPlatform('gürsu anadolu lisesi'), 'GÜRSU ANADOLU LİSESİ');
+    addTearDown(IosDictationUppercaseGuard.resetForTest);
+
+    final ctrl = TextEditingController();
+    final focusA = FocusNode();
+    final focusB = FocusNode();
+    addTearDown(() {
+      ctrl.dispose();
+      focusA.dispose();
+      focusB.dispose();
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              TextField(controller: ctrl, focusNode: focusA),
+              TextField(focusNode: focusB),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    focusA.requestFocus();
+    await tester.pump();
+
+    // Uzun sesli dikte simülasyonu: yazım sırasında kesilmeden metin birikir
+    ctrl.text = 'gürsu ticaret ve sanayi odası';
+    IosDictationUppercaseGuard.notifyUppercaseFieldEdited(
+      forceForTest: true,
+      silenceDelay: const Duration(milliseconds: 300),
+    );
+    // Hemen dönüşmemeli (mikrofonu kesmemek için)
+    expect(ctrl.text, 'gürsu ticaret ve sanayi odası');
+
+    // Sessizlik süresi dolunca otomatik Türkçe BÜYÜK HARF olmalı
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(ctrl.text, 'GÜRSU TİCARET VE SANAYİ ODASI');
+
+    // İkinci test: kutudan çıkıldığında (unfocus) anında BÜYÜK HARF olmalı
+    ctrl.text = 'ismail efe bilici';
+    IosDictationUppercaseGuard.notifyUppercaseFieldEdited(
+      forceForTest: true,
+      silenceDelay: const Duration(seconds: 5),
+    );
+    focusB.requestFocus();
+    await tester.pump();
+    expect(ctrl.text, 'İSMAİL EFE BİLİCİ');
   });
 }

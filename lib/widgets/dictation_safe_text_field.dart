@@ -50,7 +50,7 @@ class _DictationSafeTextFieldState extends State<DictationSafeTextField> {
   @override
   Widget build(BuildContext context) {
     final formatters = <TextInputFormatter>[
-      if (widget.upperCase && !Platform.isIOS) TrUpperCaseFormatter(),
+      if (widget.upperCase) TrUpperCaseFormatter(),
     ];
 
     final baseDecoration = widget.decoration ??
@@ -71,7 +71,7 @@ class _DictationSafeTextFieldState extends State<DictationSafeTextField> {
       maxLines: widget.maxLines,
       style: widget.style,
       textCapitalization:
-          widget.upperCase ? TextCapitalization.words : TextCapitalization.none,
+          widget.upperCase ? TextCapitalization.characters : TextCapitalization.none,
       decoration: effectiveDecoration,
       inputFormatters: formatters,
       onChanged: widget.onChanged,

@@ -723,6 +723,7 @@ class _RefereesTabState extends State<RefereesTab> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   TextField(
+                    textCapitalization: TextCapitalization.characters,
                     inputFormatters: [TrUpperCaseFormatter()],
                     decoration: const InputDecoration(
                       prefixIcon: Icon(Icons.search, size: 18),
@@ -949,6 +950,7 @@ class _InlineSeansFieldState extends State<_InlineSeansField> {
             controller: _ctrl,
             textAlign: TextAlign.center,
             keyboardType: TextInputType.number,
+            textCapitalization: TextCapitalization.characters,
             inputFormatters: [TrUpperCaseFormatter()],
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
             decoration: InputDecoration(
@@ -1250,6 +1252,7 @@ class _EditRefereeDialogState extends State<_EditRefereeDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
+              textCapitalization: TextCapitalization.characters,
               inputFormatters: [TrUpperCaseFormatter()],
               controller: _adCtrl,
               decoration: const InputDecoration(
@@ -1283,6 +1286,7 @@ class _EditRefereeDialogState extends State<_EditRefereeDialog> {
             ),
             const SizedBox(height: 10),
             TextField(
+              textCapitalization: TextCapitalization.characters,
               inputFormatters: [TrUpperCaseFormatter()],
               controller: _tcCtrl,
               keyboardType: TextInputType.number,
@@ -1293,6 +1297,7 @@ class _EditRefereeDialogState extends State<_EditRefereeDialog> {
             ),
             const SizedBox(height: 10),
             TextField(
+              textCapitalization: TextCapitalization.characters,
               inputFormatters: [TrUpperCaseFormatter()],
               controller: _ibanCtrl,
               decoration: const InputDecoration(
@@ -1305,6 +1310,7 @@ class _EditRefereeDialogState extends State<_EditRefereeDialog> {
               children: [
                 Expanded(
                   child: TextField(
+                    textCapitalization: TextCapitalization.characters,
                     inputFormatters: [TrUpperCaseFormatter()],
                     controller: _telCtrl,
                     keyboardType: TextInputType.phone,
@@ -1317,6 +1323,7 @@ class _EditRefereeDialogState extends State<_EditRefereeDialog> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextField(
+                    textCapitalization: TextCapitalization.characters,
                     inputFormatters: [TrUpperCaseFormatter()],
                     controller: _seansCtrl,
                     keyboardType: TextInputType.number,
@@ -1330,6 +1337,7 @@ class _EditRefereeDialogState extends State<_EditRefereeDialog> {
             ),
             const SizedBox(height: 10),
             TextField(
+              textCapitalization: TextCapitalization.characters,
               inputFormatters: [TrUpperCaseFormatter()],
               controller: _yolCtrl,
               decoration: const InputDecoration(

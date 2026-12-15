@@ -1,24 +1,29 @@
 workflows:
   ios-ipa-workflow:
     name: iOS IPA Build (iPhone 12 Pro Max)
-    max_build_duration: 60
+    instance_type: mac_mini_m2
+    max_build_duration: 30
     environment:
       flutter: stable
       xcode: latest
+    cache:
+      cache_paths:
+        - $FLUTTER_ROOT/.pub-cache
+        - $HOME/Library/Caches/CocoaPods
+        - $CM_BUILD_DIR/ios/Pods
     scripts:
-      - name: Clean and get Flutter packages
+      - name: Get Flutter packages (cached)
         script: |
-          flutter clean
           flutter pub get
       - name: Build iOS App (no codesign)
         script: |
           flutter build ios --release --no-codesign
-      - name: Package IPA for Sideloading
+      - name: Package IPA for Sideloading (fast zip)
         script: |
           rm -rf build/ios/ipa Payload
           mkdir -p build/ios/ipa Payload
           cp -r build/ios/iphoneos/Runner.app Payload/
-          zip -r build/ios/ipa/BadmintonMasaHakemi_iPhone.ipa Payload
+          zip -qr1 build/ios/ipa/BadmintonMasaHakemi_iPhone.ipa Payload
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log

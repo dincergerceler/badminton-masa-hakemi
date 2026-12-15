@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -287,23 +286,23 @@ class TurkishSpokenNumberConverter {
   }
 }
 
-/// iOS'ta sesli dikte (mikrofon) sırasında uzun cümlelerin kesilmesini önlerken,
-/// konuşma durduğunda (1.6 sn sessizlik) veya başka kutuya geçildiğinde (unfocus)
-/// metni otomatik olarak Türkçe TAM BÜYÜK HARFE (veya sayı kutularında saf rakama)
-/// dönüştüren koruyucu.
+/// iOS'ta sesli dikte (mikrofon) sırasında uzun cümlelerin kesilmesini ve
+/// metnin iki kez üst üste yazılmasını önlemek için odak (focus) kutudayken
+/// `controller.value` üzerine KESİNLİKLE müdahale etmez.
+///
+/// Kullanıcı başka kutuya geçtiğinde veya klavyeyi kapattığında (unfocus)
+/// metni anında Türkçe TAM BÜYÜK HARFE (veya sayı kutularında saf rakama) çevirir.
 class IosDictationUppercaseGuard {
   static bool _listeningFocus = false;
   static FocusNode? _trackedNode;
   static TextEditingController? _trackedController;
   static String Function(String)? _trackedTransform;
-  static Timer? _silenceTimer;
 
-  /// Aktif kutuyu izlemeye alır ve sessizlikte ya da odak değiştiğinde
-  /// [transform] (varsayılan: [trUpper]) uygular.
+  /// Aktif kutuyu izlemeye alır; odak kutudan çıkınca (unfocus) [transform] uygular.
+  /// Dikte devam ederken hiçbir zamanlayıcı ile metne müdahale etmez (çift yazmayı önler).
   static void notifyFieldEdited({
     String Function(String)? transform,
     bool forceForTest = false,
-    Duration silenceDelay = const Duration(milliseconds: 1600),
   }) {
     if (!forceForTest && !Platform.isIOS) return;
     _ensureFocusListener();
@@ -315,21 +314,14 @@ class IosDictationUppercaseGuard {
       _trackedController = ctrl;
       _trackedTransform = transform ?? trUpper;
     }
-
-    _silenceTimer?.cancel();
-    _silenceTimer = Timer(silenceDelay, () {
-      _applyTransformToTracked(requireCollapsedComposing: true);
-    });
   }
 
   static void notifyUppercaseFieldEdited({
     bool forceForTest = false,
-    Duration silenceDelay = const Duration(milliseconds: 1600),
   }) {
     notifyFieldEdited(
       transform: trUpper,
       forceForTest: forceForTest,
-      silenceDelay: silenceDelay,
     );
   }
 
@@ -342,25 +334,19 @@ class IosDictationUppercaseGuard {
   static void _onGlobalFocusChanged() {
     final current = FocusManager.instance.primaryFocus;
     if (_trackedNode != null && current != _trackedNode) {
-      _silenceTimer?.cancel();
-      _applyTransformToTracked(requireCollapsedComposing: false);
+      _applyTransformToTracked();
       _trackedNode = null;
       _trackedController = null;
       _trackedTransform = null;
     }
   }
 
-  static void _applyTransformToTracked({required bool requireCollapsedComposing}) {
+  static void _applyTransformToTracked() {
     final ctrl = _trackedController;
     final transform = _trackedTransform ?? trUpper;
     if (ctrl == null) return;
     try {
       final val = ctrl.value;
-      if (requireCollapsedComposing &&
-          val.composing.isValid &&
-          !val.composing.isCollapsed) {
-        return;
-      }
       final transformed = transform(val.text);
       if (transformed == val.text) return;
       final clampedSelection = TextSelection(
@@ -408,8 +394,6 @@ class IosDictationUppercaseGuard {
 
   @visibleForTesting
   static void resetForTest() {
-    _silenceTimer?.cancel();
-    _silenceTimer = null;
     _trackedNode = null;
     _trackedController = null;
     _trackedTransform = null;
@@ -475,7 +459,6 @@ class TrNumericDictationFormatter extends TextInputFormatter {
     if (Platform.isIOS) {
       IosDictationUppercaseGuard.notifyFieldEdited(
         transform: _convert,
-        silenceDelay: const Duration(milliseconds: 1400),
       );
       return newValue;
     }

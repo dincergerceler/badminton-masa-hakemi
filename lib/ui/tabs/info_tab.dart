@@ -245,6 +245,8 @@ class _InfoTabState extends State<InfoTab> {
                           const SizedBox(height: 8),
                           TextField(
                             controller: kurumCtrl,
+                            autocorrect: false,
+                            enableSuggestions: false,
                             textCapitalization: TextCapitalization.none,
                             inputFormatters: [TrUpperCaseFormatter()],
                             decoration: const InputDecoration(
@@ -254,6 +256,8 @@ class _InfoTabState extends State<InfoTab> {
                           ),
                           const SizedBox(height: 8),
                           TextField(
+                autocorrect: false,
+                enableSuggestions: false,
                 textCapitalization: TextCapitalization.none,
                 inputFormatters: [TrUpperCaseFormatter()],
                             controller: girisCtrl,
@@ -266,6 +270,8 @@ class _InfoTabState extends State<InfoTab> {
                           const SizedBox(height: 8),
                           TextField(
                             controller: bashakemCtrl,
+                            autocorrect: false,
+                            enableSuggestions: false,
                             textCapitalization: TextCapitalization.none,
                             inputFormatters: [TrUpperCaseFormatter()],
                             decoration: const InputDecoration(
@@ -342,6 +348,8 @@ class _InfoTabState extends State<InfoTab> {
                                       child: TextFormField(
                                         initialValue: working[cat]![i][0],
                                         textAlign: TextAlign.center,
+                                        autocorrect: false,
+                                        enableSuggestions: false,
                                         textCapitalization: TextCapitalization.none,
                                         inputFormatters: [TrUpperCaseFormatter()],
                                         decoration: const InputDecoration(
@@ -356,6 +364,8 @@ class _InfoTabState extends State<InfoTab> {
                                       flex: 5,
                                       child: TextFormField(
                                         initialValue: working[cat]![i][1],
+                                        autocorrect: false,
+                                        enableSuggestions: false,
                                         textCapitalization: TextCapitalization.none,
                                         inputFormatters: [TrUpperCaseFormatter()],
                                         decoration: InputDecoration(
@@ -375,6 +385,8 @@ class _InfoTabState extends State<InfoTab> {
                                           initialValue: working[cat]![i].length > 2
                                               ? working[cat]![i][2]
                                               : '',
+                                          autocorrect: false,
+                                          enableSuggestions: false,
                                           textCapitalization: TextCapitalization.none,
                                           inputFormatters: [TrUpperCaseFormatter()],
                                           decoration: const InputDecoration(
@@ -1527,6 +1539,8 @@ class _InfoTabState extends State<InfoTab> {
           const SizedBox(height: 12),
         ],
         TextField(
+          autocorrect: false,
+          enableSuggestions: false,
           textCapitalization: TextCapitalization.none,
           inputFormatters: [TrUpperCaseFormatter()],
           controller: _kapsamCtrl,
@@ -1538,6 +1552,8 @@ class _InfoTabState extends State<InfoTab> {
         ),
         const SizedBox(height: 10),
         TextField(
+          autocorrect: false,
+          enableSuggestions: false,
           textCapitalization: TextCapitalization.none,
           inputFormatters: [TrUpperCaseFormatter()],
           controller: _adCtrl,
@@ -1552,6 +1568,8 @@ class _InfoTabState extends State<InfoTab> {
           children: [
             Expanded(
               child: TextField(
+                autocorrect: false,
+                enableSuggestions: false,
                 textCapitalization: TextCapitalization.none,
                 inputFormatters: [TrUpperCaseFormatter()],
                 controller: _tarihCtrl,
@@ -1575,6 +1593,8 @@ class _InfoTabState extends State<InfoTab> {
             const SizedBox(width: 10),
             Expanded(
               child: TextField(
+                autocorrect: false,
+                enableSuggestions: false,
                 textCapitalization: TextCapitalization.none,
                 inputFormatters: [TrUpperCaseFormatter()],
                 controller: _bashakemCtrl,
@@ -1589,6 +1609,8 @@ class _InfoTabState extends State<InfoTab> {
         ),
         const SizedBox(height: 10),
         TextField(
+          autocorrect: false,
+          enableSuggestions: false,
           textCapitalization: TextCapitalization.none,
           inputFormatters: [TrUpperCaseFormatter()],
           controller: _yerCtrl,

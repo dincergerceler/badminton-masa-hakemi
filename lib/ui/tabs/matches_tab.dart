@@ -2305,6 +2305,8 @@ class _ScoreDialogState extends State<_ScoreDialog> {
                               children: [
                                 Expanded(
                                   child: TextField(
+                                    autocorrect: false,
+                                    enableSuggestions: false,
                                     textCapitalization: TextCapitalization.none,
                                     inputFormatters: [TrUpperCaseFormatter()],
                                     controller: _controllers[s][0],
@@ -2328,6 +2330,8 @@ class _ScoreDialogState extends State<_ScoreDialog> {
                                 ),
                                 Expanded(
                                   child: TextField(
+                                    autocorrect: false,
+                                    enableSuggestions: false,
                                     textCapitalization: TextCapitalization.none,
                                     inputFormatters: [TrUpperCaseFormatter()],
                                     controller: _controllers[s][1],

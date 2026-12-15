@@ -723,6 +723,8 @@ class _RefereesTabState extends State<RefereesTab> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   TextField(
+                    autocorrect: false,
+                    enableSuggestions: false,
                     textCapitalization: TextCapitalization.none,
                     inputFormatters: [TrUpperCaseFormatter()],
                     decoration: const InputDecoration(
@@ -950,6 +952,8 @@ class _InlineSeansFieldState extends State<_InlineSeansField> {
             controller: _ctrl,
             textAlign: TextAlign.center,
             keyboardType: TextInputType.number,
+            autocorrect: false,
+            enableSuggestions: false,
             textCapitalization: TextCapitalization.none,
             inputFormatters: [TrUpperCaseFormatter()],
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
@@ -1258,6 +1262,8 @@ class _EditRefereeDialogState extends State<_EditRefereeDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
+              autocorrect: false,
+              enableSuggestions: false,
               textCapitalization: TextCapitalization.none,
               inputFormatters: [TrUpperCaseFormatter()],
               controller: _adCtrl,
@@ -1350,6 +1356,8 @@ class _EditRefereeDialogState extends State<_EditRefereeDialog> {
             ),
             const SizedBox(height: 10),
             TextField(
+              autocorrect: false,
+              enableSuggestions: false,
               textCapitalization: TextCapitalization.none,
               inputFormatters: [TrUpperCaseFormatter()],
               controller: _yolCtrl,

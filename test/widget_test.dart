@@ -1398,25 +1398,23 @@ void main() {
     focusA.requestFocus();
     await tester.pump();
 
-    // Uzun sesli dikte simülasyonu: yazım sırasında kesilmeden metin birikir
-    ctrl.text = 'gürsu ticaret ve sanayi odası';
-    IosDictationUppercaseGuard.notifyUppercaseFieldEdited(
-      forceForTest: true,
-      silenceDelay: const Duration(milliseconds: 300),
-    );
-    // Hemen dönüşmemeli (mikrofonu kesmemek için)
-    expect(ctrl.text, 'gürsu ticaret ve sanayi odası');
+    // Uzun sesli dikte simülasyonu: odak kutudayken metne hiç müdahale edilmemeli
+    // (çift yazma ve gecikme olmaması için)
+    ctrl.text = 'asuman gerçeler';
+    IosDictationUppercaseGuard.notifyUppercaseFieldEdited(forceForTest: true);
+    await tester.pump(const Duration(seconds: 3));
+    expect(ctrl.text, 'asuman gerçeler');
 
-    // Sessizlik süresi dolunca otomatik Türkçe BÜYÜK HARF olmalı
-    await tester.pump(const Duration(milliseconds: 350));
-    expect(ctrl.text, 'GÜRSU TİCARET VE SANAYİ ODASI');
+    // Kutudan çıkıldığında (unfocus) anında Türkçe BÜYÜK HARF olmalı
+    focusB.requestFocus();
+    await tester.pump();
+    expect(ctrl.text, 'ASUMAN GERÇELER');
 
-    // İkinci test: kutudan çıkıldığında (unfocus) anında BÜYÜK HARF olmalı
+    // İkinci kontrol: noktalı Türkçe i/İ dönüşümü
+    focusA.requestFocus();
+    await tester.pump();
     ctrl.text = 'ismail efe bilici';
-    IosDictationUppercaseGuard.notifyUppercaseFieldEdited(
-      forceForTest: true,
-      silenceDelay: const Duration(seconds: 5),
-    );
+    IosDictationUppercaseGuard.notifyUppercaseFieldEdited(forceForTest: true);
     focusB.requestFocus();
     await tester.pump();
     expect(ctrl.text, 'İSMAİL EFE BİLİCİ');

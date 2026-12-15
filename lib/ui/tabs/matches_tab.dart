@@ -2307,6 +2307,8 @@ class _ScoreDialogState extends State<_ScoreDialog> {
                                   child: TextField(
                                     autocorrect: false,
                                     enableSuggestions: false,
+                                    enableIMEPersonalizedLearning: false,
+                                    spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                                     textCapitalization: TextCapitalization.none,
                                     inputFormatters: [TrUpperCaseFormatter()],
                                     controller: _controllers[s][0],
@@ -2332,6 +2334,8 @@ class _ScoreDialogState extends State<_ScoreDialog> {
                                   child: TextField(
                                     autocorrect: false,
                                     enableSuggestions: false,
+                                    enableIMEPersonalizedLearning: false,
+                                    spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                                     textCapitalization: TextCapitalization.none,
                                     inputFormatters: [TrUpperCaseFormatter()],
                                     controller: _controllers[s][1],

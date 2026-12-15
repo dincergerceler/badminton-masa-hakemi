@@ -402,10 +402,12 @@ class IosDictationUppercaseGuard {
 
 /// Tüm platformlarda Türkçe TAM BÜYÜK HARF kuralını uygular.
 ///
-/// - **iOS:** Sesli dikte sırasında uzun cümlelerin kesilmemesi ve `İ / Ş / Ç`
-///   gibi Türkçe harflerin bozulmaması için yazarken metne müdahale etmez;
-///   [IosDictationUppercaseGuard] ile konuşma durduğunda (1.6 sn) veya kutudan
-///   çıkıldığında otomatik olarak Türkçe TAM BÜYÜK HARFE çevirir.
+/// - **iOS:**
+///   * Klavyeden tek harf yazılırken (composing yok, delta == 1) anında Türkçe
+///     BÜYÜK HARFE çevirir (`i` → `İ`, `ı` → `I`, `ş` → `Ş`, `ç` → `Ç` vb.).
+///   * Sesli dikte sırasında (çoklu karakter / composing) metne müdahale etmez
+///     (çift yazmayı ve kesilmeyi önler); odak çıkınca [IosDictationUppercaseGuard]
+///     anında Türkçe TAM BÜYÜK HARFE çevirir.
 /// - **Windows / Android / macOS:** IME/sesli yazma (`composing`) aktif değilken
 ///   anında Türkçe TAM BÜYÜK HARFE çevirir.
 class TrUpperCaseFormatter extends TextInputFormatter {
@@ -416,7 +418,21 @@ class TrUpperCaseFormatter extends TextInputFormatter {
   ) {
     if (Platform.isIOS) {
       IosDictationUppercaseGuard.notifyUppercaseFieldEdited();
-      return newValue;
+      final isComposing =
+          newValue.composing.isValid && !newValue.composing.isCollapsed;
+      final isSingleKeyTap = !isComposing &&
+          newValue.text.length == oldValue.text.length + 1 &&
+          newValue.selection.isCollapsed;
+      if (!isSingleKeyTap) {
+        return newValue;
+      }
+      final upper = trUpper(newValue.text);
+      if (upper == newValue.text) return newValue;
+      return TextEditingValue(
+        text: upper,
+        selection: newValue.selection,
+        composing: TextRange.empty,
+      );
     }
 
     if (newValue.composing.isValid && !newValue.composing.isCollapsed) {

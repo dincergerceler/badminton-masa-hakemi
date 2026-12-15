@@ -725,6 +725,8 @@ class _RefereesTabState extends State<RefereesTab> {
                   TextField(
                     autocorrect: false,
                     enableSuggestions: false,
+                    enableIMEPersonalizedLearning: false,
+                    spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                     textCapitalization: TextCapitalization.none,
                     inputFormatters: [TrUpperCaseFormatter()],
                     decoration: const InputDecoration(
@@ -954,6 +956,8 @@ class _InlineSeansFieldState extends State<_InlineSeansField> {
             keyboardType: TextInputType.number,
             autocorrect: false,
             enableSuggestions: false,
+            enableIMEPersonalizedLearning: false,
+            spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
             textCapitalization: TextCapitalization.none,
             inputFormatters: [TrUpperCaseFormatter()],
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
@@ -1264,6 +1268,8 @@ class _EditRefereeDialogState extends State<_EditRefereeDialog> {
             TextField(
               autocorrect: false,
               enableSuggestions: false,
+              enableIMEPersonalizedLearning: false,
+              spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
               textCapitalization: TextCapitalization.none,
               inputFormatters: [TrUpperCaseFormatter()],
               controller: _adCtrl,
@@ -1358,6 +1364,8 @@ class _EditRefereeDialogState extends State<_EditRefereeDialog> {
             TextField(
               autocorrect: false,
               enableSuggestions: false,
+              enableIMEPersonalizedLearning: false,
+              spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
               textCapitalization: TextCapitalization.none,
               inputFormatters: [TrUpperCaseFormatter()],
               controller: _yolCtrl,

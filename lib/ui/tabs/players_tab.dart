@@ -567,6 +567,8 @@ class _PlayersTabState extends State<PlayersTab> {
                     TextField(
                       autocorrect: false,
                       enableSuggestions: false,
+                      enableIMEPersonalizedLearning: false,
+                      spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                       textCapitalization: TextCapitalization.none,
                       inputFormatters: [TrUpperCaseFormatter()],
                       controller: teamCtrl,
@@ -585,6 +587,8 @@ class _PlayersTabState extends State<PlayersTab> {
                     TextField(
                       autocorrect: false,
                       enableSuggestions: false,
+                      enableIMEPersonalizedLearning: false,
+                      spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                       textCapitalization: TextCapitalization.none,
                       inputFormatters: [TrUpperCaseFormatter()],
                       controller: kulupCtrl,
@@ -605,6 +609,8 @@ class _PlayersTabState extends State<PlayersTab> {
                           child: TextField(
                             autocorrect: false,
                             enableSuggestions: false,
+                            enableIMEPersonalizedLearning: false,
+                            spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                             textCapitalization: TextCapitalization.none,
                             inputFormatters: [TrUpperCaseFormatter()],
                             controller: antrenorCtrl,
@@ -624,6 +630,8 @@ class _PlayersTabState extends State<PlayersTab> {
                           child: TextField(
                             autocorrect: false,
                             enableSuggestions: false,
+                            enableIMEPersonalizedLearning: false,
+                            spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                             textCapitalization: TextCapitalization.none,
                             inputFormatters: [TrUpperCaseFormatter()],
                             controller: antrenor2Ctrl,
@@ -658,6 +666,8 @@ class _PlayersTabState extends State<PlayersTab> {
                                   return TextField(
                                     autocorrect: false,
                                     enableSuggestions: false,
+                                    enableIMEPersonalizedLearning: false,
+                                    spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                                     textCapitalization: TextCapitalization.none,
                                     inputFormatters: [TrUpperCaseFormatter()],
                                     controller: playerCtrls[pIdx],
@@ -695,6 +705,8 @@ class _PlayersTabState extends State<PlayersTab> {
                     TextField(
                       autocorrect: false,
                       enableSuggestions: false,
+                      enableIMEPersonalizedLearning: false,
+                      spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                       textCapitalization: TextCapitalization.none,
                       inputFormatters: [TrUpperCaseFormatter()],
                       controller: bulkLinesCtrl,
@@ -1429,6 +1441,8 @@ class _PlayersTabState extends State<PlayersTab> {
                             child: TextField(
                 autocorrect: false,
                 enableSuggestions: false,
+                enableIMEPersonalizedLearning: false,
+                spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                 textCapitalization: TextCapitalization.none,
                 inputFormatters: [TrUpperCaseFormatter()],
                               controller: searchCtrl,
@@ -2138,6 +2152,8 @@ class _PlayersTabState extends State<PlayersTab> {
                 TextField(
                   autocorrect: false,
                   enableSuggestions: false,
+                  enableIMEPersonalizedLearning: false,
+                  spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                   textCapitalization: TextCapitalization.none,
                   inputFormatters: [TrUpperCaseFormatter()],
                   controller: teamCtrl,
@@ -2153,6 +2169,8 @@ class _PlayersTabState extends State<PlayersTab> {
                 TextField(
                   autocorrect: false,
                   enableSuggestions: false,
+                  enableIMEPersonalizedLearning: false,
+                  spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                   textCapitalization: TextCapitalization.none,
                   inputFormatters: [TrUpperCaseFormatter()],
                   controller: kulupCtrl,
@@ -2175,6 +2193,8 @@ class _PlayersTabState extends State<PlayersTab> {
                         child: TextField(
                           autocorrect: false,
                           enableSuggestions: false,
+                          enableIMEPersonalizedLearning: false,
+                          spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                           textCapitalization: TextCapitalization.none,
                           inputFormatters: [TrUpperCaseFormatter()],
                           controller: playerCtrls[row * 2],
@@ -2190,6 +2210,8 @@ class _PlayersTabState extends State<PlayersTab> {
                         child: TextField(
                           autocorrect: false,
                           enableSuggestions: false,
+                          enableIMEPersonalizedLearning: false,
+                          spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                           textCapitalization: TextCapitalization.none,
                           inputFormatters: [TrUpperCaseFormatter()],
                           controller: playerCtrls[row * 2 + 1],
@@ -2216,6 +2238,8 @@ class _PlayersTabState extends State<PlayersTab> {
                       child: TextField(
                         autocorrect: false,
                         enableSuggestions: false,
+                        enableIMEPersonalizedLearning: false,
+                        spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                         textCapitalization: TextCapitalization.none,
                         inputFormatters: [TrUpperCaseFormatter()],
                         controller: coach1Ctrl,
@@ -2232,6 +2256,8 @@ class _PlayersTabState extends State<PlayersTab> {
                       child: TextField(
                         autocorrect: false,
                         enableSuggestions: false,
+                        enableIMEPersonalizedLearning: false,
+                        spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                         textCapitalization: TextCapitalization.none,
                         inputFormatters: [TrUpperCaseFormatter()],
                         controller: coach2Ctrl,
@@ -3779,6 +3805,8 @@ class _SchoolTeamEditDialogState extends State<_SchoolTeamEditDialog> {
             TextField(
               autocorrect: false,
               enableSuggestions: false,
+              enableIMEPersonalizedLearning: false,
+              spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
               textCapitalization: TextCapitalization.none,
               inputFormatters: [TrUpperCaseFormatter()],
               controller: _schoolCtrl,
@@ -3805,6 +3833,8 @@ class _SchoolTeamEditDialogState extends State<_SchoolTeamEditDialog> {
                     child: TextField(
                       autocorrect: false,
                       enableSuggestions: false,
+                      enableIMEPersonalizedLearning: false,
+                      spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                       textCapitalization: TextCapitalization.none,
                       inputFormatters: [TrUpperCaseFormatter()],
                       controller: _playerCtrls[row * 2],
@@ -3825,6 +3855,8 @@ class _SchoolTeamEditDialogState extends State<_SchoolTeamEditDialog> {
                     child: TextField(
                       autocorrect: false,
                       enableSuggestions: false,
+                      enableIMEPersonalizedLearning: false,
+                      spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                       textCapitalization: TextCapitalization.none,
                       inputFormatters: [TrUpperCaseFormatter()],
                       controller: _playerCtrls[row * 2 + 1],
@@ -3863,6 +3895,8 @@ class _SchoolTeamEditDialogState extends State<_SchoolTeamEditDialog> {
                   child: TextField(
                     autocorrect: false,
                     enableSuggestions: false,
+                    enableIMEPersonalizedLearning: false,
+                    spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                     textCapitalization: TextCapitalization.none,
                     inputFormatters: [TrUpperCaseFormatter()],
                     controller: _coachCtrls[0],
@@ -3881,6 +3915,8 @@ class _SchoolTeamEditDialogState extends State<_SchoolTeamEditDialog> {
                   child: TextField(
                     autocorrect: false,
                     enableSuggestions: false,
+                    enableIMEPersonalizedLearning: false,
+                    spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                     textCapitalization: TextCapitalization.none,
                     inputFormatters: [TrUpperCaseFormatter()],
                     controller: _coachCtrls[1],
@@ -4124,6 +4160,8 @@ class _PlayerEntryDialogState extends State<_PlayerEntryDialog> {
                   child: TextField(
                     autocorrect: false,
                     enableSuggestions: false,
+                    enableIMEPersonalizedLearning: false,
+                    spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                     textCapitalization: TextCapitalization.none,
                     inputFormatters: [TrUpperCaseFormatter()],
                     controller: _p1Ctrl,
@@ -4165,6 +4203,8 @@ class _PlayerEntryDialogState extends State<_PlayerEntryDialog> {
                   child: TextField(
                     autocorrect: false,
                     enableSuggestions: false,
+                    enableIMEPersonalizedLearning: false,
+                    spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                     textCapitalization: TextCapitalization.none,
                     inputFormatters: [TrUpperCaseFormatter()],
                     controller: _p2Ctrl,
@@ -4187,6 +4227,8 @@ class _PlayerEntryDialogState extends State<_PlayerEntryDialog> {
             TextField(
               autocorrect: false,
               enableSuggestions: false,
+              enableIMEPersonalizedLearning: false,
+              spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
               textCapitalization: TextCapitalization.none,
               inputFormatters: [TrUpperCaseFormatter()],
               controller: _nameCtrl,
@@ -4214,6 +4256,8 @@ class _PlayerEntryDialogState extends State<_PlayerEntryDialog> {
           TextField(
             autocorrect: false,
             enableSuggestions: false,
+            enableIMEPersonalizedLearning: false,
+            spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
             textCapitalization: TextCapitalization.none,
             inputFormatters: [TrUpperCaseFormatter()],
             controller: _clubCtrl,
@@ -4229,6 +4273,8 @@ class _PlayerEntryDialogState extends State<_PlayerEntryDialog> {
           TextField(
             autocorrect: false,
             enableSuggestions: false,
+            enableIMEPersonalizedLearning: false,
+            spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
             textCapitalization: TextCapitalization.none,
             inputFormatters: [TrUpperCaseFormatter()],
             controller: _coachCtrl,
@@ -4527,6 +4573,8 @@ class _BulkDoublesPasteDialogState extends State<_BulkDoublesPasteDialog> {
                 child: TextField(
                   autocorrect: false,
                   enableSuggestions: false,
+                  enableIMEPersonalizedLearning: false,
+                  spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                   textCapitalization: TextCapitalization.none,
                   inputFormatters: [TrUpperCaseFormatter()],
                   controller: _clubCtrl,
@@ -4548,6 +4596,8 @@ class _BulkDoublesPasteDialogState extends State<_BulkDoublesPasteDialog> {
                 child: TextField(
                   autocorrect: false,
                   enableSuggestions: false,
+                  enableIMEPersonalizedLearning: false,
+                  spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                   textCapitalization: TextCapitalization.none,
                   inputFormatters: [TrUpperCaseFormatter()],
                   controller: _coachCtrl,
@@ -4654,6 +4704,8 @@ class _BulkDoublesPasteDialogState extends State<_BulkDoublesPasteDialog> {
                       child: TextField(
                         autocorrect: false,
                         enableSuggestions: false,
+                        enableIMEPersonalizedLearning: false,
+                        spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                         textCapitalization: TextCapitalization.none,
                         inputFormatters: [TrUpperCaseFormatter()],
                         controller: row.leftCtrl,
@@ -4695,6 +4747,8 @@ class _BulkDoublesPasteDialogState extends State<_BulkDoublesPasteDialog> {
                       child: TextField(
                         autocorrect: false,
                         enableSuggestions: false,
+                        enableIMEPersonalizedLearning: false,
+                        spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                         textCapitalization: TextCapitalization.none,
                         inputFormatters: [TrUpperCaseFormatter()],
                         controller: row.rightCtrl,
@@ -4927,6 +4981,8 @@ class _BulkSinglesPasteDialogState extends State<_BulkSinglesPasteDialog> {
                   child: TextField(
                     autocorrect: false,
                     enableSuggestions: false,
+                    enableIMEPersonalizedLearning: false,
+                    spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                     textCapitalization: TextCapitalization.none,
                     inputFormatters: [TrUpperCaseFormatter()],
                     controller: _clubCtrl,
@@ -4947,6 +5003,8 @@ class _BulkSinglesPasteDialogState extends State<_BulkSinglesPasteDialog> {
                   child: TextField(
                     autocorrect: false,
                     enableSuggestions: false,
+                    enableIMEPersonalizedLearning: false,
+                    spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                     textCapitalization: TextCapitalization.none,
                     inputFormatters: [TrUpperCaseFormatter()],
                     controller: _coachCtrl,
@@ -4989,6 +5047,8 @@ class _BulkSinglesPasteDialogState extends State<_BulkSinglesPasteDialog> {
             TextField(
               autocorrect: false,
               enableSuggestions: false,
+              enableIMEPersonalizedLearning: false,
+              spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
               textCapitalization: TextCapitalization.none,
               inputFormatters: [TrUpperCaseFormatter()],
               controller: _bulkCtrl,

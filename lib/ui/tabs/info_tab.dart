@@ -247,6 +247,8 @@ class _InfoTabState extends State<InfoTab> {
                             controller: kurumCtrl,
                             autocorrect: false,
                             enableSuggestions: false,
+                            enableIMEPersonalizedLearning: false,
+                            spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                             textCapitalization: TextCapitalization.none,
                             inputFormatters: [TrUpperCaseFormatter()],
                             decoration: const InputDecoration(
@@ -258,6 +260,8 @@ class _InfoTabState extends State<InfoTab> {
                           TextField(
                 autocorrect: false,
                 enableSuggestions: false,
+                enableIMEPersonalizedLearning: false,
+                spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                 textCapitalization: TextCapitalization.none,
                 inputFormatters: [TrUpperCaseFormatter()],
                             controller: girisCtrl,
@@ -272,6 +276,8 @@ class _InfoTabState extends State<InfoTab> {
                             controller: bashakemCtrl,
                             autocorrect: false,
                             enableSuggestions: false,
+                            enableIMEPersonalizedLearning: false,
+                            spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                             textCapitalization: TextCapitalization.none,
                             inputFormatters: [TrUpperCaseFormatter()],
                             decoration: const InputDecoration(
@@ -350,6 +356,8 @@ class _InfoTabState extends State<InfoTab> {
                                         textAlign: TextAlign.center,
                                         autocorrect: false,
                                         enableSuggestions: false,
+                                        enableIMEPersonalizedLearning: false,
+                                        spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                                         textCapitalization: TextCapitalization.none,
                                         inputFormatters: [TrUpperCaseFormatter()],
                                         decoration: const InputDecoration(
@@ -366,6 +374,8 @@ class _InfoTabState extends State<InfoTab> {
                                         initialValue: working[cat]![i][1],
                                         autocorrect: false,
                                         enableSuggestions: false,
+                                        enableIMEPersonalizedLearning: false,
+                                        spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                                         textCapitalization: TextCapitalization.none,
                                         inputFormatters: [TrUpperCaseFormatter()],
                                         decoration: InputDecoration(
@@ -387,6 +397,8 @@ class _InfoTabState extends State<InfoTab> {
                                               : '',
                                           autocorrect: false,
                                           enableSuggestions: false,
+                                          enableIMEPersonalizedLearning: false,
+                                          spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                                           textCapitalization: TextCapitalization.none,
                                           inputFormatters: [TrUpperCaseFormatter()],
                                           decoration: const InputDecoration(
@@ -1541,6 +1553,8 @@ class _InfoTabState extends State<InfoTab> {
         TextField(
           autocorrect: false,
           enableSuggestions: false,
+          enableIMEPersonalizedLearning: false,
+          spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
           textCapitalization: TextCapitalization.none,
           inputFormatters: [TrUpperCaseFormatter()],
           controller: _kapsamCtrl,
@@ -1554,6 +1568,8 @@ class _InfoTabState extends State<InfoTab> {
         TextField(
           autocorrect: false,
           enableSuggestions: false,
+          enableIMEPersonalizedLearning: false,
+          spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
           textCapitalization: TextCapitalization.none,
           inputFormatters: [TrUpperCaseFormatter()],
           controller: _adCtrl,
@@ -1570,6 +1586,8 @@ class _InfoTabState extends State<InfoTab> {
               child: TextField(
                 autocorrect: false,
                 enableSuggestions: false,
+                enableIMEPersonalizedLearning: false,
+                spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                 textCapitalization: TextCapitalization.none,
                 inputFormatters: [TrUpperCaseFormatter()],
                 controller: _tarihCtrl,
@@ -1595,6 +1613,8 @@ class _InfoTabState extends State<InfoTab> {
               child: TextField(
                 autocorrect: false,
                 enableSuggestions: false,
+                enableIMEPersonalizedLearning: false,
+                spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
                 textCapitalization: TextCapitalization.none,
                 inputFormatters: [TrUpperCaseFormatter()],
                 controller: _bashakemCtrl,
@@ -1611,6 +1631,8 @@ class _InfoTabState extends State<InfoTab> {
         TextField(
           autocorrect: false,
           enableSuggestions: false,
+          enableIMEPersonalizedLearning: false,
+          spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
           textCapitalization: TextCapitalization.none,
           inputFormatters: [TrUpperCaseFormatter()],
           controller: _yerCtrl,

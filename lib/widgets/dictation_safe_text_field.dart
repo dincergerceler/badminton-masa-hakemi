@@ -72,6 +72,8 @@ class _DictationSafeTextFieldState extends State<DictationSafeTextField> {
       style: widget.style,
       autocorrect: false,
       enableSuggestions: false,
+      enableIMEPersonalizedLearning: false,
+      spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
       textCapitalization: TextCapitalization.none,
       decoration: effectiveDecoration,
       inputFormatters: formatters,

@@ -420,17 +420,29 @@ class TrUpperCaseFormatter extends TextInputFormatter {
       IosDictationUppercaseGuard.notifyUppercaseFieldEdited();
       final isComposing =
           newValue.composing.isValid && !newValue.composing.isCollapsed;
+      final delta = newValue.text.length - oldValue.text.length;
+      final isSingleNfdChar = delta == 2 &&
+          newValue.selection.isCollapsed &&
+          newValue.selection.baseOffset >= 2 &&
+          RegExp(r'[\u0300-\u036f]').hasMatch(
+            newValue.text.substring(
+              newValue.selection.baseOffset - 2,
+              newValue.selection.baseOffset,
+            ),
+          );
       final isSingleKeyTap = !isComposing &&
-          newValue.text.length == oldValue.text.length + 1 &&
+          (delta == 1 || isSingleNfdChar) &&
           newValue.selection.isCollapsed;
       if (!isSingleKeyTap) {
         return newValue;
       }
       final upper = trUpper(newValue.text);
       if (upper == newValue.text) return newValue;
+      final clampedOffset =
+          newValue.selection.baseOffset.clamp(0, upper.length);
       return TextEditingValue(
         text: upper,
-        selection: newValue.selection,
+        selection: TextSelection.collapsed(offset: clampedOffset),
         composing: TextRange.empty,
       );
     }

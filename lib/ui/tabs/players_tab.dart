@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../core/tr_upper_formatter.dart';
 import '../../core/badminton_core.dart';
@@ -711,6 +712,37 @@ class _PlayersTabState extends State<PlayersTab> {
                       inputFormatters: [TrUpperCaseFormatter()],
                       controller: bulkLinesCtrl,
                       maxLines: 3,
+                      onChanged: (val) {
+                        final composing = bulkLinesCtrl.value.composing;
+                        final isComposing =
+                            composing.isValid && !composing.isCollapsed;
+                        if (isComposing || !val.contains('\n')) return;
+                        final selEnd = bulkLinesCtrl.selection.baseOffset;
+                        final beforeCursor = selEnd >= 0 && selEnd <= val.length
+                            ? val.substring(0, selEnd)
+                            : val;
+                        final cursorLineIdx = '\n'.allMatches(beforeCursor).length;
+                        final rawLines = val.split('\n');
+                        bool changed = false;
+                        for (int i = 0; i < rawLines.length; i++) {
+                          if (i != cursorLineIdx) {
+                            final up = trUpper(rawLines[i]);
+                            if (up != rawLines[i]) {
+                              rawLines[i] = up;
+                              changed = true;
+                            }
+                          }
+                        }
+                        if (changed) {
+                          final updated = rawLines.join('\n');
+                          bulkLinesCtrl.value = TextEditingValue(
+                            text: updated,
+                            selection: TextSelection.collapsed(
+                              offset: selEnd.clamp(0, updated.length),
+                            ),
+                          );
+                        }
+                      },
                       decoration: const InputDecoration(
                         hintText: 'TOPHANE MTAL; BURSA; AHMET YILMAZ; ALİ VELİ, AYŞE KAYA',
                         border: OutlineInputBorder(),
@@ -755,16 +787,16 @@ class _PlayersTabState extends State<PlayersTab> {
                     final trimmed = line.trim();
                     if (trimmed.isEmpty) continue;
                     final parts = trimmed.split(RegExp(r'[;|\t]'));
-                    final schoolAd = parts[0].trim();
+                    final schoolAd = trUpper(parts[0].trim());
                     if (schoolAd.isEmpty) continue;
-                    final k = parts.length > 1 ? parts[1].trim() : '';
-                    final a = parts.length > 2 ? parts[2].trim() : '';
+                    final k = parts.length > 1 ? trUpper(parts[1].trim()) : '';
+                    final a = parts.length > 2 ? trUpper(parts[2].trim()) : '';
                     final linePlayers = <String>[];
                     for (int i = 3; i < parts.length && linePlayers.length < 8; i++) {
                       final subList = parts[i].split(RegExp(r'[,/]'));
                       for (final sp in subList) {
                         if (sp.trim().isNotEmpty && linePlayers.length < 8) {
-                          linePlayers.add(sp.trim());
+                          linePlayers.add(trUpper(sp.trim()));
                         }
                       }
                     }
@@ -2707,6 +2739,12 @@ class _PlayersTabState extends State<PlayersTab> {
                       children: [
                         Expanded(
                           child: TextField(
+                            autocorrect: false,
+                            enableSuggestions: false,
+                            enableIMEPersonalizedLearning: false,
+                            spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
+                            textCapitalization: TextCapitalization.none,
+                            inputFormatters: [TrUpperCaseFormatter()],
                             controller: _poolSearchCtrl,
                             onChanged: (v) => setState(() => _poolSearchQuery = v),
                             decoration: InputDecoration(
@@ -3032,6 +3070,12 @@ class _PlayersTabState extends State<PlayersTab> {
                     children: [
                       Expanded(
                         child: TextField(
+                          autocorrect: false,
+                          enableSuggestions: false,
+                          enableIMEPersonalizedLearning: false,
+                          spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
+                          textCapitalization: TextCapitalization.none,
+                          inputFormatters: [TrUpperCaseFormatter()],
                           controller: _poolSearchCtrl,
                           onChanged: (v) => setState(() => _poolSearchQuery = v),
                           decoration: InputDecoration(
@@ -4925,12 +4969,19 @@ class _BulkSinglesPasteDialogState extends State<_BulkSinglesPasteDialog> {
     super.dispose();
   }
 
-  String _formatNumberedLines(String raw) {
+  String _formatNumberedLines(
+    String raw, {
+    int? activeLineIdx,
+    bool uppercaseActiveLine = true,
+  }) {
     final lines = raw.split('\n');
     final formatted = <String>[];
     for (int i = 0; i < lines.length; i++) {
       final stripped = lines[i].replaceFirst(RegExp(r'^\s*\d+\.\s*'), '');
-      formatted.add('${i + 1}. $stripped');
+      final shouldUpper =
+          uppercaseActiveLine || activeLineIdx == null || i != activeLineIdx;
+      final content = shouldUpper ? trUpper(stripped) : stripped;
+      formatted.add('${i + 1}. $content');
     }
     return formatted.join('\n');
   }
@@ -5064,7 +5115,14 @@ class _BulkSinglesPasteDialogState extends State<_BulkSinglesPasteDialog> {
                     ? val.substring(0, selEnd)
                     : val;
                 final cursorLineIdx = '\n'.allMatches(beforeCursor).length;
-                final formatted = _formatNumberedLines(val);
+                final composing = _bulkCtrl.value.composing;
+                final isComposing =
+                    composing.isValid && !composing.isCollapsed;
+                final formatted = _formatNumberedLines(
+                  val,
+                  activeLineIdx: cursorLineIdx,
+                  uppercaseActiveLine: !Platform.isIOS && !isComposing,
+                );
 
                 if (formatted != val) {
                   final formattedLines = formatted.split('\n');

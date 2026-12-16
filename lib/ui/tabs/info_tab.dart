@@ -1004,6 +1004,12 @@ class _InfoTabState extends State<InfoTab> {
                     SizedBox(
                       width: 240,
                       child: TextField(
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        enableIMEPersonalizedLearning: false,
+                        spellCheckConfiguration: const SpellCheckConfiguration.disabled(),
+                        textCapitalization: TextCapitalization.none,
+                        inputFormatters: [TrUpperCaseFormatter()],
                         controller: searchCtrl,
                         onChanged: (_) => setDlg(() {}),
                         decoration: InputDecoration(

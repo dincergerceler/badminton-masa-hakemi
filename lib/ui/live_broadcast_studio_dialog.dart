@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/badminton_core.dart';
+import '../core/device_sync_service.dart';
 import '../core/live_broadcast_models.dart';
 import '../core/live_broadcast_service.dart';
 import '../core/school_sports_mode.dart';
@@ -197,11 +198,13 @@ class _LiveBroadcastStudioDialogState
 
   late bool _enabled;
   late bool _autoSync;
+  late bool _deviceSyncEnabled;
   late int _retrySeconds;
   bool _obscureKey = true;
   bool _testing = false;
   bool _publishing = false;
   bool _exportingWeb = false;
+  bool _deviceSyncBusy = false;
   LiveConnectionTestResult? _testResult;
   String? _infoBanner;
 
@@ -211,6 +214,7 @@ class _LiveBroadcastStudioDialogState
     final cfg = widget.service.config;
     _enabled = cfg.enabled;
     _autoSync = cfg.autoSync;
+    _deviceSyncEnabled = cfg.deviceSyncEnabled;
     _retrySeconds = cfg.retryIntervalSeconds;
     _urlCtrl = TextEditingController(text: cfg.supabaseUrl);
     _keyCtrl = TextEditingController(text: cfg.supabaseAnonKey);
@@ -241,6 +245,7 @@ class _LiveBroadcastStudioDialogState
       broadcastSecret: _secretCtrl.text.trim(),
       autoSync: _autoSync,
       retryIntervalSeconds: _retrySeconds,
+      deviceSyncEnabled: _deviceSyncEnabled,
     );
   }
 
@@ -788,6 +793,107 @@ class _LiveBroadcastStudioDialogState
                               : cs.outline,
                         ),
                       ),
+                      Divider(
+                        height: 1,
+                        color: cs.outlineVariant.withOpacity(0.5),
+                      ),
+                      SwitchListTile(
+                        dense: true,
+                        value: _deviceSyncEnabled,
+                        onChanged: (v) => setState(() => _deviceSyncEnabled = v),
+                        title: const Text(
+                          'Cihazlar Arası Eşzamanlama (Telefon ↔ Bilgisayar)',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                          ),
+                        ),
+                        subtitle: Text(
+                          _secretCtrl.text.trim().isEmpty
+                              ? 'Güvenlik için aşağıdan "Yayın Gizli Anahtarı" girmeniz gerekir. İki cihazda aynı URL, Key, Yayın Kodu ve Gizli Anahtar girilmelidir.'
+                              : 'Telefonda veya bilgisayarda yapılan skor ve liste değişiklikleri ~4 saniye içinde diğer cihaza otomatik aktarılır.',
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                        secondary: Icon(
+                          Icons.sync_alt_rounded,
+                          color: _deviceSyncEnabled
+                              ? const Color(0xFF0284C7)
+                              : cs.outline,
+                        ),
+                      ),
+                      if (_deviceSyncEnabled)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                          child: ValueListenableBuilder<DeviceSyncStatus>(
+                            valueListenable: DeviceSyncService.instance.statusNotifier,
+                            builder: (ctx, dStatus, _) {
+                              final label = switch (dStatus.state) {
+                                DeviceSyncStateKind.synced =>
+                                  'Eşzamanlı • Sürüm #${dStatus.localRevision}${dStatus.lastRemoteDevice.isNotEmpty ? ' (${dStatus.lastRemoteDevice})' : ''}',
+                                DeviceSyncStateKind.syncing => 'Eşzamanlanıyor...',
+                                DeviceSyncStateKind.offline => 'Çevrimdışı (bağlantı bekleniyor)',
+                                DeviceSyncStateKind.needsSecret => 'Yayın Gizli Anahtarı gerekli',
+                                DeviceSyncStateKind.needsConfig => 'Supabase bilgileri eksik',
+                                DeviceSyncStateKind.error => dStatus.lastError ?? 'Hata',
+                                DeviceSyncStateKind.idle => 'Hazır (Sürüm #${dStatus.localRevision})',
+                                DeviceSyncStateKind.disabled => 'Kapalı (Ayarları Kaydet ile açılır)',
+                              };
+                              return Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Chip(
+                                    visualDensity: VisualDensity.compact,
+                                    avatar: const Icon(Icons.devices_rounded, size: 15),
+                                    label: Text(
+                                      label,
+                                      style: const TextStyle(fontSize: 11.2, fontWeight: FontWeight.w700),
+                                    ),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: _deviceSyncBusy
+                                        ? null
+                                        : () async {
+                                            setState(() => _deviceSyncBusy = true);
+                                            await widget.service.updateConfig(
+                                              _buildDraftConfig(),
+                                              triggerSyncIfEnabled: false,
+                                            );
+                                            final res = await DeviceSyncService.instance.pushNow(force: true);
+                                            if (!mounted) return;
+                                            setState(() {
+                                              _deviceSyncBusy = false;
+                                              _infoBanner = res.message;
+                                            });
+                                          },
+                                    icon: const Icon(Icons.cloud_upload_outlined, size: 16),
+                                    label: const Text('Bu Cihazdan Gönder', style: TextStyle(fontSize: 11.5)),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: _deviceSyncBusy
+                                        ? null
+                                        : () async {
+                                            setState(() => _deviceSyncBusy = true);
+                                            await widget.service.updateConfig(
+                                              _buildDraftConfig(),
+                                              triggerSyncIfEnabled: false,
+                                            );
+                                            final res = await DeviceSyncService.instance.pullNow(force: true);
+                                            if (!mounted) return;
+                                            setState(() {
+                                              _deviceSyncBusy = false;
+                                              _infoBanner = res.message;
+                                            });
+                                          },
+                                    icon: const Icon(Icons.cloud_download_outlined, size: 16),
+                                    label: const Text('Buluttan Şimdi Çek', style: TextStyle(fontSize: 11.5)),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
                     ],
                   ),
                 ),

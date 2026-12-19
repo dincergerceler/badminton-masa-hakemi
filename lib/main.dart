@@ -12,6 +12,7 @@ import 'core/school_sports_mode.dart';
 import 'core/team_match_model.dart';
 import 'core/tournament_stats.dart';
 import 'core/embedded_logos.dart';
+import 'core/device_sync_service.dart';
 import 'core/live_broadcast_service.dart';
 import 'core/pool_service.dart';
 import 'core/pdf_service.dart';
@@ -630,6 +631,11 @@ class _HomeShellState extends State<HomeShell> {
     PlayersTab.importAllSessions(savedDrawSessions);
     await _syncInitialReferees(loaded, schoolMap, analigMap);
     await LiveBroadcastService.instance.init();
+    await DeviceSyncService.instance.init(
+      payloadBuilder: _buildDeviceSyncPayload,
+      modeProvider: () => _mode,
+      onRemotePayload: _applyRemoteSyncPayload,
+    );
     setState(() {
       _all = loaded;
       _schoolAll = schoolMap;
@@ -935,7 +941,131 @@ class _HomeShellState extends State<HomeShell> {
           mode: _mode,
         ),
       );
+      DeviceSyncService.instance.notifyLocalChanged();
     } catch (_) {}
+  }
+
+  Future<Map<String, dynamic>> _buildDeviceSyncPayload() async {
+    final activeMap = _activeMap;
+    final activeCats = _activeCategories;
+
+    final categoriesJson = <String, dynamic>{};
+    for (final entry in activeMap.entries) {
+      categoriesJson[entry.key] = entry.value.toJson();
+    }
+
+    final drawSessionsJson = PlayersTab.exportSessionsForMode(_mode);
+
+    final poolsJson = <String, dynamic>{};
+    for (final cat in activeCats) {
+      final pool = await _poolService.load(cat);
+      poolsJson[cat] = pool.map((p) => p.toJson()).toList();
+    }
+
+    return <String, dynamic>{
+      'format': 'badminton_masa_hakemi_full_backup_v2',
+      'mode': _mode.name,
+      'currentCategory': _currentCat,
+      'exportedAt': DateTime.now().toIso8601String(),
+      'categories': categoriesJson,
+      'pools': poolsJson,
+      'drawSessions': drawSessionsJson,
+      if (_mode.isTeamMode) ...{
+        'schoolRosters': SchoolSportsStore.exportAll(),
+        'schoolTeamMatches': TeamMatchStore.exportAll(),
+      },
+    };
+  }
+
+  Future<void> _applyRemoteSyncPayload(
+    Map<String, dynamic> decoded,
+    String remoteDeviceLabel,
+    int revision,
+  ) async {
+    if (decoded['categories'] is! Map) return;
+    final isAnaligBackup = decoded['mode'] == TournamentMode.anadoluYildizlarLigi.name;
+    final isSchoolBackup = decoded['mode'] == TournamentMode.okulSporlari.name;
+    final isTeamBackup = isSchoolBackup || isAnaligBackup;
+    final targetMode = isAnaligBackup
+        ? TournamentMode.anadoluYildizlarLigi
+        : (isSchoolBackup
+            ? TournamentMode.okulSporlari
+            : TournamentMode.ilBirinciligi);
+    final targetMap = isAnaligBackup
+        ? _analigAll
+        : (isSchoolBackup ? _schoolAll : _all);
+    final targetCats = isTeamBackup
+        ? SchoolSportsStore.categoriesFor(targetMode)
+        : kCategories;
+    final targetPrefix = targetMode.filePrefix;
+    final catsMap = decoded['categories'] as Map;
+
+    for (final cat in targetCats) {
+      final raw = catsMap[cat];
+      if (raw is Map) {
+        targetMap[cat] = Tournament.fromJson(
+          Map<String, dynamic>.from(raw),
+          fallbackCategory: cat,
+        );
+      }
+    }
+    await _storage.saveAll(targetMap, filePrefix: targetPrefix, mode: targetMode);
+
+    if (isTeamBackup && decoded['schoolRosters'] is Map) {
+      SchoolSportsStore.importAll(
+        Map<String, dynamic>.from(decoded['schoolRosters'] as Map),
+      );
+      await _storage.saveSchoolRosters();
+    }
+    if (isTeamBackup && decoded['schoolTeamMatches'] is Map) {
+      TeamMatchStore.importAll(
+        Map<String, dynamic>.from(decoded['schoolTeamMatches'] as Map),
+      );
+      await _storage.saveSchoolTeamMatches();
+    }
+    if (decoded['drawSessions'] is Map) {
+      PlayersTab.importSessionsForMode(
+        targetMode,
+        Map<String, dynamic>.from(decoded['drawSessions'] as Map),
+      );
+      await _storage.saveDrawSessions(PlayersTab.exportAllSessions());
+    }
+    if (decoded['pools'] is Map) {
+      final poolsMap = decoded['pools'] as Map;
+      for (final cat in targetCats) {
+        final rawPool = poolsMap[cat];
+        if (rawPool is List) {
+          final list = rawPool
+              .whereType<Map>()
+              .map((e) => PoolPlayer.fromJson(Map<String, dynamic>.from(e)))
+              .where((p) => p.ad.trim().isNotEmpty)
+              .toList();
+          await _poolService.save(cat, list);
+        }
+      }
+    }
+
+    if (mounted) {
+      setState(() {
+        _mode = targetMode;
+        final savedCat = decoded['currentCategory']?.toString();
+        if (savedCat != null && targetCats.contains(savedCat)) {
+          _currentCat = savedCat;
+        } else if (!targetCats.contains(_currentCat)) {
+          _currentCat = targetCats.first;
+        }
+        _dataVersion++;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 3),
+          content: Text(
+            '$remoteDeviceLabel cihazından eşzamanlandı (Sürüm #$revision).',
+          ),
+        ),
+      );
+    }
+    await _writeAutoBackupNow();
   }
 
   Future<void> _updateSharedInfo(Map<String, String> shared) async {
@@ -955,6 +1085,7 @@ class _HomeShellState extends State<HomeShell> {
           ),
         );
       }
+      DeviceSyncService.instance.notifyLocalChanged();
     } catch (_) {}
   }
 

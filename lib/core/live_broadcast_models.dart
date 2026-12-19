@@ -114,6 +114,7 @@ class LiveBroadcastConfig {
   final String broadcastSecret;
   final bool autoSync;
   final int retryIntervalSeconds;
+  final bool deviceSyncEnabled;
 
   const LiveBroadcastConfig({
     this.enabled = false,
@@ -123,6 +124,7 @@ class LiveBroadcastConfig {
     this.broadcastSecret = '',
     this.autoSync = true,
     this.retryIntervalSeconds = 12,
+    this.deviceSyncEnabled = false,
   });
 
   String get normalizedBaseUrl {
@@ -140,6 +142,14 @@ class LiveBroadcastConfig {
   String get broadcastSecretHash =>
       BroadcastSecretHasher.sha256Hex(broadcastSecret);
 
+  /// Cihazlar arası eşzamanlama (`device_sync_state`) RLS token'ı.
+  /// Yayın gizli anahtarı boşsa `''` döner ve eşzamanlama kilitli kalır.
+  String get deviceSyncToken {
+    final secret = broadcastSecret.trim();
+    if (secret.isEmpty) return '';
+    return BroadcastSecretHasher.sha256Hex('device-sync:$secret');
+  }
+
   bool get hasValidUrl {
     final base = normalizedBaseUrl;
     if (base.isEmpty) return false;
@@ -154,6 +164,9 @@ class LiveBroadcastConfig {
       supabaseAnonKey.trim().isNotEmpty &&
       normalizedTournamentCode.isNotEmpty;
 
+  bool get isDeviceSyncReady =>
+      deviceSyncEnabled && isConfigured && hasBroadcastSecret;
+
   LiveBroadcastConfig copyWith({
     bool? enabled,
     String? supabaseUrl,
@@ -162,6 +175,7 @@ class LiveBroadcastConfig {
     String? broadcastSecret,
     bool? autoSync,
     int? retryIntervalSeconds,
+    bool? deviceSyncEnabled,
   }) {
     return LiveBroadcastConfig(
       enabled: enabled ?? this.enabled,
@@ -171,6 +185,7 @@ class LiveBroadcastConfig {
       broadcastSecret: broadcastSecret ?? this.broadcastSecret,
       autoSync: autoSync ?? this.autoSync,
       retryIntervalSeconds: retryIntervalSeconds ?? this.retryIntervalSeconds,
+      deviceSyncEnabled: deviceSyncEnabled ?? this.deviceSyncEnabled,
     );
   }
 
@@ -182,6 +197,7 @@ class LiveBroadcastConfig {
         'broadcastSecret': broadcastSecret.trim(),
         'autoSync': autoSync,
         'retryIntervalSeconds': retryIntervalSeconds,
+        'deviceSyncEnabled': deviceSyncEnabled,
       };
 
   factory LiveBroadcastConfig.fromJson(Map<String, dynamic>? json) {
@@ -196,6 +212,7 @@ class LiveBroadcastConfig {
       broadcastSecret: (json['broadcastSecret'] ?? '').toString(),
       autoSync: json['autoSync'] != false,
       retryIntervalSeconds: retry,
+      deviceSyncEnabled: json['deviceSyncEnabled'] == true,
     );
   }
 

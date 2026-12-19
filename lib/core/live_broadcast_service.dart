@@ -1397,7 +1397,109 @@ CREATE POLICY "live_standings_write"
         )
     )
   );
-''';
+
+-- ============================================================================
+-- 7) CİHAZLAR ARASI EŞZAMANLAMA (Telefon <-> Bilgisayar)
+--    Turnuvanın tam yedeği (kategoriler, sporcular, kuralar, skorlar, hakemler)
+--    burada tutulur. Hakem TC / IBAN / telefon bilgisi içerdiği için tablo
+--    HERKESE KAPALIDIR: yalnızca aynı "Yayın Gizli Anahtarı" ile türetilen
+--    `x-device-sync-token` başlığını gönderen cihazlar okuyup yazabilir.
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.device_sync_state (
+  sync_key        TEXT PRIMARY KEY,
+  tournament_code TEXT NOT NULL,
+  mode            TEXT NOT NULL,
+  revision        BIGINT NOT NULL DEFAULT 1,
+  device_id       TEXT NOT NULL DEFAULT '',
+  device_label    TEXT NOT NULL DEFAULT '',
+  payload         JSONB NOT NULL DEFAULT '{}'::jsonb,
+  payload_hash    TEXT NOT NULL DEFAULT '',
+  sync_token      TEXT NOT NULL,
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.device_sync_state TO anon, authenticated;
+ALTER TABLE public.device_sync_state ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "device_sync_select" ON public.device_sync_state;
+CREATE POLICY "device_sync_select"
+  ON public.device_sync_state FOR SELECT TO anon, authenticated
+  USING (
+    sync_token <> ''
+    AND sync_token = coalesce(current_setting('request.headers', true)::json->>'x-device-sync-token', '')
+  );
+
+DROP POLICY IF EXISTS "device_sync_insert" ON public.device_sync_state;
+CREATE POLICY "device_sync_insert"
+  ON public.device_sync_state FOR INSERT TO anon, authenticated
+  WITH CHECK (
+    sync_token <> ''
+    AND sync_token = coalesce(current_setting('request.headers', true)::json->>'x-device-sync-token', '')
+  );
+
+DROP POLICY IF EXISTS "device_sync_update" ON public.device_sync_state;
+CREATE POLICY "device_sync_update"
+  ON public.device_sync_state FOR UPDATE TO anon, authenticated
+  USING (
+    sync_token <> ''
+    AND sync_token = coalesce(current_setting('request.headers', true)::json->>'x-device-sync-token', '')
+  )
+  WITH CHECK (
+    sync_token <> ''
+    AND sync_token = coalesce(current_setting('request.headers', true)::json->>'x-device-sync-token', '')
+  );
+
+DROP POLICY IF EXISTS "device_sync_delete" ON public.device_sync_state;
+CREATE POLICY "device_sync_delete"
+  ON public.device_sync_state FOR DELETE TO anon, authenticated
+  USING (
+    sync_token <> ''
+    AND sync_token = coalesce(current_setting('request.headers', true)::json->>'x-device-sync-token', '')
+  );
+
+CREATE TABLE IF NOT EXISTS public.cloud_backups (
+  id              TEXT PRIMARY KEY,
+  tournament_code TEXT NOT NULL,
+  mode            TEXT NOT NULL,
+  label           TEXT NOT NULL DEFAULT '',
+  is_auto         BOOLEAN NOT NULL DEFAULT FALSE,
+  device_label    TEXT NOT NULL DEFAULT '',
+  payload         JSONB NOT NULL DEFAULT '{}'::jsonb,
+  sync_token      TEXT NOT NULL,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_cloud_backups_lookup
+  ON public.cloud_backups (tournament_code, created_at DESC);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.cloud_backups TO anon, authenticated;
+ALTER TABLE public.cloud_backups ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "cloud_backups_select" ON public.cloud_backups;
+CREATE POLICY "cloud_backups_select"
+  ON public.cloud_backups FOR SELECT TO anon, authenticated
+  USING (
+    sync_token <> ''
+    AND sync_token = coalesce(current_setting('request.headers', true)::json->>'x-device-sync-token', '')
+  );
+
+DROP POLICY IF EXISTS "cloud_backups_insert" ON public.cloud_backups;
+CREATE POLICY "cloud_backups_insert"
+  ON public.cloud_backups FOR INSERT TO anon, authenticated
+  WITH CHECK (
+    sync_token <> ''
+    AND sync_token = coalesce(current_setting('request.headers', true)::json->>'x-device-sync-token', '')
+  );
+
+DROP POLICY IF EXISTS "cloud_backups_delete" ON public.cloud_backups;
+CREATE POLICY "cloud_backups_delete"
+  ON public.cloud_backups FOR DELETE TO anon, authenticated
+  USING (
+    sync_token <> ''
+    AND sync_token = coalesce(current_setting('request.headers', true)::json->>'x-device-sync-token', '')
+  );
+
+NOTIFY pgrst, 'reload schema';''';
 
   void dispose() {
     _disposed = true;

@@ -18,6 +18,7 @@ class InfoTab extends StatefulWidget {
   final VoidCallback? onOpenAllResults;
   final VoidCallback? onExportBackup;
   final VoidCallback? onImportBackup;
+  final VoidCallback? onOpenBackupVault;
   final VoidCallback? onResetAll;
 
   const InfoTab({
@@ -29,6 +30,7 @@ class InfoTab extends StatefulWidget {
     this.onOpenAllResults,
     this.onExportBackup,
     this.onImportBackup,
+    this.onOpenBackupVault,
     this.onResetAll,
     this.mode = TournamentMode.ilBirinciligi,
   });
@@ -1949,6 +1951,16 @@ class _InfoTabState extends State<InfoTab> {
                 onPressed: widget.onImportBackup,
                 icon: const Icon(Icons.file_open_outlined),
                 label: const Text('Yedek Dosyası Yükle'),
+              ),
+            if (widget.onOpenBackupVault != null)
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF0284C7),
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: widget.onOpenBackupVault,
+                icon: const Icon(Icons.backup_rounded),
+                label: const Text('Bulut & Yerel Yedek Kasası'),
               ),
             if (widget.onResetAll != null)
               OutlinedButton.icon(

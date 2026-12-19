@@ -12,6 +12,7 @@ import 'core/school_sports_mode.dart';
 import 'core/team_match_model.dart';
 import 'core/tournament_stats.dart';
 import 'core/embedded_logos.dart';
+import 'core/backup_vault_service.dart';
 import 'core/device_sync_service.dart';
 import 'core/live_broadcast_service.dart';
 import 'core/pool_service.dart';
@@ -19,6 +20,7 @@ import 'core/pdf_service.dart';
 import 'core/storage_service.dart';
 import 'core/ui_sound_service.dart';
 import 'core/windows_voice_typing.dart';
+import 'ui/backup_vault_dialog.dart';
 import 'ui/live_broadcast_studio_dialog.dart';
 import 'ui/theme_cinematic_kit.dart';
 import 'ui/theme_nav_icons.dart';
@@ -1366,6 +1368,19 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
+  Future<void> _openBackupVault() async {
+    await showBackupVaultDialog(
+      context: context,
+      mode: _mode,
+      buildCurrentPayload: _buildDeviceSyncPayload,
+      onRestorePayload: (payload, sourceLabel) async {
+        await _applyRemoteSyncPayload(payload, sourceLabel, 0);
+        // Geri yükleme sonrası diğer cihazlara da yeni durumu ilet
+        DeviceSyncService.instance.notifyLocalChanged();
+      },
+    );
+  }
+
   Future<void> _confirmAndResetAll() async {
     final confirmed = await showStudioConfirmDialog(
       context: context,
@@ -1386,6 +1401,17 @@ class _HomeShellState extends State<HomeShell> {
     );
 
     if (confirmed != true) return;
+
+    // Sıfırlamadan hemen önce otomatik yerel kurtarma noktası oluştur
+    try {
+      final beforeResetPayload = await _buildDeviceSyncPayload();
+      await BackupVaultService.instance.saveLocalBackup(
+        payload: beforeResetPayload,
+        mode: _mode,
+        label: 'SIFIRLAMA ÖNCESİ OTOMATİK KURTARMA',
+        isAuto: true,
+      );
+    } catch (_) {}
 
     final targetMap = _activeMap;
     final targetCats = _activeCategories;
@@ -1727,6 +1753,7 @@ class _HomeShellState extends State<HomeShell> {
         onOpenAllResults: () => PdfService.previewAllResults(context, _activeMap),
         onExportBackup: _exportFullBackup,
         onImportBackup: _importJson,
+        onOpenBackupVault: _openBackupVault,
         onResetAll: _confirmAndResetAll,
         mode: _mode,
       ),

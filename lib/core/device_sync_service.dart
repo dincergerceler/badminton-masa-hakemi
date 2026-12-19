@@ -103,9 +103,8 @@ class DeviceSyncService {
   String _lastSyncedHash = '';
   String _lastSyncKey = '';
   bool _initialized = false;
-  bool _pushing = false;
-  bool _pulling = false;
   bool _applyingRemote = false;
+  Future<void>? _activeOp;
   Timer? _pollTimer;
   Timer? _pushDebounceTimer;
 
@@ -124,12 +123,21 @@ class DeviceSyncService {
     Duration pollInterval = const Duration(seconds: 4),
     Duration pushDebounce = const Duration(milliseconds: 700),
     Duration requestTimeout = const Duration(seconds: 10),
+    String? deviceIdOverride,
+    String? deviceLabelOverride,
   })  : _db = localDb ?? LocalDatabase.instance,
         _broadcast = broadcastService ?? LiveBroadcastService.instance,
         _httpClient = httpClient ?? http.Client(),
         _pollInterval = pollInterval,
         _pushDebounce = pushDebounce,
-        _requestTimeout = requestTimeout;
+        _requestTimeout = requestTimeout {
+    if (deviceIdOverride != null && deviceIdOverride.trim().isNotEmpty) {
+      _deviceId = deviceIdOverride.trim();
+    }
+    if (deviceLabelOverride != null && deviceLabelOverride.trim().isNotEmpty) {
+      _deviceLabel = deviceLabelOverride.trim();
+    }
+  }
 
   DeviceSyncStatus get status => statusNotifier.value;
   String get deviceLabel => _deviceLabel;
@@ -168,8 +176,12 @@ class DeviceSyncService {
 
     if (!_initialized) {
       _initialized = true;
-      _deviceLabel = _detectDeviceLabel();
-      await _loadOrCreateDeviceId();
+      if (_deviceLabel.isEmpty) {
+        _deviceLabel = _detectDeviceLabel();
+      }
+      if (_deviceId.isEmpty) {
+        await _loadOrCreateDeviceId();
+      }
       await _loadMeta();
       _broadcast.configNotifier.addListener(_onConfigChanged);
     }
@@ -238,6 +250,12 @@ class DeviceSyncService {
         'x-device-sync-token': cfg.deviceSyncToken,
       };
 
+  /// Deterministik içerik özeti: zaman damgası (`exportedAt`) hash'i etkilemez.
+  static String computePayloadHash(Map<String, dynamic> payload) {
+    final copy = Map<String, dynamic>.from(payload)..remove('exportedAt');
+    return BroadcastSecretHasher.sha256Hex(jsonEncode(copy));
+  }
+
   void _onConfigChanged() {
     final key = _currentSyncKey();
     if (key != _lastSyncKey) {
@@ -249,9 +267,6 @@ class DeviceSyncService {
     _updateStateFromConfig();
     if (!_isFlutterTestEnv) {
       _restartPollingTimer();
-    }
-    if (_broadcast.config.isDeviceSyncReady) {
-      unawaited(pullNow());
     }
   }
 
@@ -309,8 +324,64 @@ class DeviceSyncService {
     });
   }
 
+  /// Devam eden başka bir push/pull işlemi varsa kısa süre bekler; böylece
+  /// kullanıcı butona bastığında "devam ediyor" diyip boşa düşmez.
+  Future<void> _waitForActiveOp() async {
+    final op = _activeOp;
+    if (op == null) return;
+    try {
+      await op.timeout(const Duration(seconds: 4));
+    } catch (_) {}
+  }
+
+  Future<int> _fetchCurrentRemoteRevision(
+    LiveBroadcastConfig cfg,
+    String syncKey,
+  ) async {
+    try {
+      final encodedKey = Uri.encodeQueryComponent(syncKey);
+      final uri = Uri.parse(
+        '${cfg.normalizedBaseUrl}/rest/v1/device_sync_state?sync_key=eq.$encodedKey&select=revision',
+      );
+      final resp = await _httpClient
+          .get(uri, headers: _headers(cfg))
+          .timeout(_requestTimeout);
+      if (resp.statusCode >= 200 && resp.statusCode < 300) {
+        final rows = jsonDecode(utf8.decode(resp.bodyBytes));
+        if (rows is List && rows.isNotEmpty) {
+          final rev = (rows.first as Map)['revision'];
+          if (rev is num) return rev.toInt();
+        }
+      }
+    } catch (_) {}
+    return 0;
+  }
+
   /// Yerel turnuva durumunu Supabase `device_sync_state` tablosuna gönderir.
   Future<DeviceSyncActionResult> pushNow({bool force = false}) async {
+    if (force) {
+      _pushDebounceTimer?.cancel();
+      await _waitForActiveOp();
+    } else if (_activeOp != null) {
+      return const DeviceSyncActionResult(
+        ok: true,
+        message: 'Eşzamanlama devam ediyor.',
+      );
+    }
+
+    final completer = Completer<void>();
+    _activeOp = completer.future;
+    try {
+      return await _runPush(force: force);
+    } finally {
+      if (!completer.isCompleted) completer.complete();
+      if (identical(_activeOp, completer.future)) {
+        _activeOp = null;
+      }
+    }
+  }
+
+  Future<DeviceSyncActionResult> _runPush({required bool force}) async {
     final cfg = _broadcast.config;
     if (!cfg.deviceSyncEnabled) {
       return const DeviceSyncActionResult(
@@ -337,14 +408,7 @@ class DeviceSyncService {
         message: 'Veri kaynağı hazır değil.',
       );
     }
-    if (_pushing) {
-      return const DeviceSyncActionResult(
-        ok: false,
-        message: 'Gönderim zaten devam ediyor.',
-      );
-    }
 
-    _pushing = true;
     statusNotifier.value = status.copyWith(
       state: DeviceSyncStateKind.syncing,
       clearError: true,
@@ -352,8 +416,7 @@ class DeviceSyncService {
 
     try {
       final payload = await _payloadBuilder!();
-      final encodedPayload = jsonEncode(payload);
-      final hash = BroadcastSecretHasher.sha256Hex(encodedPayload);
+      final hash = computePayloadHash(payload);
       final syncKey = _currentSyncKey();
 
       if (!force && hash == _lastSyncedHash && syncKey == _lastSyncKey) {
@@ -368,7 +431,9 @@ class DeviceSyncService {
         );
       }
 
-      final nextRev = _localRevision + 1;
+      // Buluttaki mevcut sürümü okuyup her zaman daha büyük sürüm numarası yaz
+      final currentRemoteRev = await _fetchCurrentRemoteRevision(cfg, syncKey);
+      final nextRev = max(_localRevision, currentRemoteRev) + 1;
       final mode = _modeProvider?.call() ?? TournamentMode.ilBirinciligi;
       final body = <String, dynamic>{
         'sync_key': syncKey,
@@ -456,13 +521,33 @@ class DeviceSyncService {
         lastError: msg,
       );
       return DeviceSyncActionResult(ok: false, message: msg);
-    } finally {
-      _pushing = false;
     }
   }
 
-  /// Supabase `device_sync_state` tablosunda daha yeni bir sürüm varsa çeker ve uygular.
+  /// Supabase `device_sync_state` tablosunda diğer cihazdan gelen değişiklik varsa çeker ve uygular.
   Future<DeviceSyncActionResult> pullNow({bool force = false}) async {
+    if (force) {
+      await _waitForActiveOp();
+    } else if (_activeOp != null || _applyingRemote) {
+      return const DeviceSyncActionResult(
+        ok: true,
+        message: 'Eşzamanlama devam ediyor.',
+      );
+    }
+
+    final completer = Completer<void>();
+    _activeOp = completer.future;
+    try {
+      return await _runPull(force: force);
+    } finally {
+      if (!completer.isCompleted) completer.complete();
+      if (identical(_activeOp, completer.future)) {
+        _activeOp = null;
+      }
+    }
+  }
+
+  Future<DeviceSyncActionResult> _runPull({required bool force}) async {
     final cfg = _broadcast.config;
     if (!cfg.isDeviceSyncReady) {
       return const DeviceSyncActionResult(
@@ -470,19 +555,12 @@ class DeviceSyncService {
         message: 'Eşzamanlama hazır değil.',
       );
     }
-    if (_pulling || _pushing || _applyingRemote) {
-      return const DeviceSyncActionResult(
-        ok: true,
-        message: 'Eşzamanlama devam ediyor.',
-      );
-    }
 
-    _pulling = true;
     try {
       final syncKey = _currentSyncKey();
       final encodedKey = Uri.encodeQueryComponent(syncKey);
 
-      // 1) Önce hafif meta veriyi çek (büyük JSON'u gereksiz yere indirme)
+      // 1) Önce hafif meta veriyi çek
       final metaUri = Uri.parse(
         '${cfg.normalizedBaseUrl}/rest/v1/device_sync_state?sync_key=eq.$encodedKey&select=sync_key,revision,device_id,device_label,payload_hash,updated_at',
       );
@@ -507,7 +585,7 @@ class DeviceSyncService {
         );
       }
 
-      final rows = jsonDecode(metaResp.body);
+      final rows = jsonDecode(utf8.decode(metaResp.bodyBytes));
       if (rows is! List || rows.isEmpty) {
         return const DeviceSyncActionResult(
           ok: true,
@@ -520,14 +598,15 @@ class DeviceSyncService {
           ? (meta['revision'] as num).toInt()
           : 0;
       final remoteDeviceId = (meta['device_id'] ?? '').toString();
-      final remoteDeviceLabel = (meta['device_label'] ?? 'Diğer Cihaz').toString();
+      final remoteDeviceLabel =
+          (meta['device_label'] ?? 'Diğer Cihaz').toString();
       final remoteHash = (meta['payload_hash'] ?? '').toString();
 
+      // Başka cihazdan farklı bir içerik geldiyse (veya manuel çekme istendiyse) indir
       final shouldPull = force ||
           (remoteDeviceId != _deviceId &&
               remoteHash.isNotEmpty &&
-              remoteHash != _lastSyncedHash &&
-              remoteRev >= _localRevision);
+              remoteHash != _lastSyncedHash);
 
       if (!shouldPull) {
         statusNotifier.value = status.copyWith(
@@ -542,7 +621,7 @@ class DeviceSyncService {
         );
       }
 
-      // 2) Yeni sürüm bulundu → tam payload'ı indir ve uygula
+      // 2) Yeni sürümü indir ve uygula
       statusNotifier.value = status.copyWith(
         state: DeviceSyncStateKind.syncing,
         clearError: true,
@@ -562,7 +641,7 @@ class DeviceSyncService {
         );
       }
 
-      final fullRows = jsonDecode(fullResp.body);
+      final fullRows = jsonDecode(utf8.decode(fullResp.bodyBytes));
       if (fullRows is! List || fullRows.isEmpty) {
         return const DeviceSyncActionResult(
           ok: false,
@@ -637,8 +716,6 @@ class DeviceSyncService {
         lastError: msg,
       );
       return DeviceSyncActionResult(ok: false, message: msg);
-    } finally {
-      _pulling = false;
     }
   }
 

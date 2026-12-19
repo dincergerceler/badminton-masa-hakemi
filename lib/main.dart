@@ -898,6 +898,7 @@ class _HomeShellState extends State<HomeShell> {
           await _storage.saveAll(_schoolAll);
           await _storage.saveAll(_analigAll, filePrefix: 'analig_');
           await _writeAutoBackupNow();
+          DeviceSyncService.instance.notifyLocalChanged();
         } catch (_) {}
       });
     } catch (_) {}
@@ -1029,6 +1030,9 @@ class _HomeShellState extends State<HomeShell> {
         Map<String, dynamic>.from(decoded['drawSessions'] as Map),
       );
       await _storage.saveDrawSessions(PlayersTab.exportAllSessions());
+    } else {
+      PlayersTab.clearSessionsForMode(targetMode);
+      await _storage.saveDrawSessions(PlayersTab.exportAllSessions());
     }
     if (decoded['pools'] is Map) {
       final poolsMap = decoded['pools'] as Map;
@@ -1045,6 +1049,27 @@ class _HomeShellState extends State<HomeShell> {
       }
     }
 
+    final restoredRefs = <RefereeEntry>[];
+    for (final cat in targetCats) {
+      final tm = targetMap[cat];
+      if (tm != null && tm.hakemler.isNotEmpty) {
+        for (final h in tm.hakemler) {
+          restoredRefs.add(RefereeEntry.fromJson(h.toJson()));
+        }
+        break;
+      }
+    }
+    if (restoredRefs.isNotEmpty) {
+      for (final t in [..._all.values, ..._schoolAll.values, ..._analigAll.values]) {
+        t.hakemler
+          ..clear()
+          ..addAll(restoredRefs.map((h) => RefereeEntry.fromJson(h.toJson())));
+      }
+      await _storage.saveAll(_all);
+      await _storage.saveAll(_schoolAll);
+      await _storage.saveAll(_analigAll, filePrefix: 'analig_');
+    }
+
     if (mounted) {
       setState(() {
         _mode = targetMode;
@@ -1055,6 +1080,7 @@ class _HomeShellState extends State<HomeShell> {
           _currentCat = targetCats.first;
         }
         _dataVersion++;
+        _refSyncVersion++;
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

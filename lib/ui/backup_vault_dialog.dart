@@ -62,6 +62,9 @@ class _BackupVaultDialogState extends State<_BackupVaultDialog>
   void initState() {
     super.initState();
     _tabCtrl = TabController(length: 2, vsync: this);
+    _tabCtrl.addListener(() {
+      if (mounted) setState(() {});
+    });
     _refreshAll();
   }
 
@@ -234,6 +237,31 @@ class _BackupVaultDialogState extends State<_BackupVaultDialog>
   }
 
   Future<void> _deleteEntry(BackupVaultEntry entry) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Yedeği Sil'),
+        content: Text(
+          '"${entry.label}" (${_formatDate(entry.createdAt)}) kaydı kalıcı olarak silinecek.\n\nDevam etmek istiyor musunuz?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('İptal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Evet, Sil'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+
     setState(() => _busy = true);
     if (entry.isCloud) {
       final res = await _vault.deleteCloudBackup(entry.id);
@@ -250,6 +278,68 @@ class _BackupVaultDialogState extends State<_BackupVaultDialog>
         setState(() {
           _bannerMsg = 'Yerel kurtarma noktası silindi.';
           _bannerIsError = false;
+        });
+      }
+      await _refreshLocal();
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _confirmAndClearActiveTab() async {
+    final isCloudTab = _tabCtrl.index == 0;
+    final count = isCloudTab ? _cloudList.length : _localList.length;
+    if (count == 0) return;
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          isCloudTab
+              ? 'Tüm Bulut Yedeklerini Sil'
+              : 'Tüm Yerel Kurtarma Noktalarını Sil',
+        ),
+        content: Text(
+          isCloudTab
+              ? 'Bu turnuvaya ait $count adet bulut yedeği kalıcı olarak silinecek. Bu işlem geri alınamaz.\n\nDevam etmek istiyor musunuz?'
+              : 'Bu cihazdaki $count adet yerel kurtarma noktası kalıcı olarak silinecek. Bu işlem geri alınamaz.\n\nDevam etmek istiyor musunuz?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('İptal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('Evet, Tümünü Sil ($count)'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+
+    setState(() {
+      _busy = true;
+      _bannerMsg = null;
+    });
+    if (isCloudTab) {
+      final res = await _vault.clearAllCloudBackups();
+      if (mounted) {
+        setState(() {
+          _bannerMsg = res.message;
+          _bannerIsError = !res.ok;
+        });
+      }
+      await _refreshCloud();
+    } else {
+      final res = await _vault.clearAllLocalBackups();
+      if (mounted) {
+        setState(() {
+          _bannerMsg = res.message;
+          _bannerIsError = !res.ok;
         });
       }
       await _refreshLocal();
@@ -466,7 +556,8 @@ class _BackupVaultDialogState extends State<_BackupVaultDialog>
                 ),
                 Tab(
                   icon: const Icon(Icons.history_rounded, size: 18),
-                  text: 'Yerel Kurtarma Noktaları (${_localList.length})',
+                  text:
+                      'Yerel Kurtarma Noktaları (${_localList.length}/${BackupVaultService.maxLocalSnapshots})',
                 ),
               ],
             ),
@@ -495,6 +586,20 @@ class _BackupVaultDialogState extends State<_BackupVaultDialog>
         ),
       ),
       actions: [
+        if ((_tabCtrl.index == 0 ? _cloudList.length : _localList.length) > 0)
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _confirmAndClearActiveTab,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFFB91C1C),
+              side: BorderSide(color: Colors.red.shade300),
+            ),
+            icon: const Icon(Icons.delete_sweep_outlined, size: 17),
+            label: Text(
+              _tabCtrl.index == 0
+                  ? 'Bulutu Temizle (${_cloudList.length})'
+                  : 'Tümünü Temizle (${_localList.length})',
+            ),
+          ),
         OutlinedButton.icon(
           onPressed: _busy ? null : _refreshAll,
           icon: const Icon(Icons.refresh_rounded, size: 17),

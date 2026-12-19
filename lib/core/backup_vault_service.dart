@@ -265,6 +265,31 @@ class BackupVaultService {
     }
   }
 
+  Future<BackupVaultResult<int>> clearAllLocalBackups() async {
+    try {
+      final list = await listLocalBackups();
+      final count = list.length;
+      for (final e in list) {
+        try {
+          final snapFile = await _snapshotFile(e.id);
+          if (await snapFile.exists()) await snapFile.delete();
+        } catch (_) {}
+      }
+      final idxFile = await _indexFile();
+      await idxFile.writeAsString('[]');
+      return BackupVaultResult<int>(
+        ok: true,
+        message: '$count yerel kurtarma noktası silindi.',
+        data: count,
+      );
+    } catch (e) {
+      return BackupVaultResult<int>(
+        ok: false,
+        message: 'Yerel yedekler temizlenemedi: $e',
+      );
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // BULUT YEDEK KASASI (Supabase `public.cloud_backups` - Telefon <-> PC Ortak)
   // ---------------------------------------------------------------------------
@@ -543,6 +568,39 @@ class BackupVaultService {
       return BackupVaultResult<void>(
         ok: false,
         message: 'Silme hatası: $e',
+      );
+    }
+  }
+
+  Future<BackupVaultResult<void>> clearAllCloudBackups() async {
+    final cfg = _broadcast.config;
+    final err = _validateCloudConfig(cfg);
+    if (err != null) {
+      return BackupVaultResult<void>(ok: false, message: err);
+    }
+
+    try {
+      final encodedCode = Uri.encodeQueryComponent(cfg.normalizedTournamentCode);
+      final uri = Uri.parse(
+        '${cfg.normalizedBaseUrl}/rest/v1/cloud_backups?tournament_code=eq.$encodedCode',
+      );
+      final resp = await _httpClient
+          .delete(uri, headers: _cloudHeaders(cfg))
+          .timeout(_requestTimeout);
+      if (resp.statusCode >= 200 && resp.statusCode < 300) {
+        return const BackupVaultResult<void>(
+          ok: true,
+          message: 'Bu turnuvaya ait tüm bulut yedekleri silindi.',
+        );
+      }
+      return BackupVaultResult<void>(
+        ok: false,
+        message: 'Bulut yedekleri temizlenemedi (HTTP ${resp.statusCode}).',
+      );
+    } catch (e) {
+      return BackupVaultResult<void>(
+        ok: false,
+        message: 'Toplu silme hatası: $e',
       );
     }
   }

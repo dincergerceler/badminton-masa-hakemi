@@ -524,10 +524,10 @@ class DeviceSyncService {
       final remoteHash = (meta['payload_hash'] ?? '').toString();
 
       final shouldPull = force ||
-          (remoteRev > _localRevision &&
-              remoteDeviceId != _deviceId &&
+          (remoteDeviceId != _deviceId &&
               remoteHash.isNotEmpty &&
-              remoteHash != _lastSyncedHash);
+              remoteHash != _lastSyncedHash &&
+              remoteRev >= _localRevision);
 
       if (!shouldPull) {
         statusNotifier.value = status.copyWith(

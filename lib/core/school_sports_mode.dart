@@ -44,7 +44,7 @@ extension TournamentModeX on TournamentMode {
   }
 
   String get defaultSetPoints =>
-      this == TournamentMode.anadoluYildizlarLigi ? '21' : '15';
+      this == TournamentMode.okulSporlari ? '15' : '21';
 }
 
 const List<String> kSchoolSportsCategories = <String>[

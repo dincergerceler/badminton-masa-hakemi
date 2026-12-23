@@ -1162,6 +1162,7 @@ class _MatchesTabState extends State<MatchesTab> {
         initialSets: existing?.sets,
         initialWo: initialWo,
         initialWoWinner: existing?.walkoverWinner,
+        targetPoints: t.effectiveSetPoints,
       ),
     );
     if (outcome == null) return;
@@ -1834,6 +1835,7 @@ class _ScoreDialog extends StatefulWidget {
   final List<List<int>>? initialSets;
   final bool initialWo;
   final String? initialWoWinner;
+  final int targetPoints;
 
   const _ScoreDialog({
     required this.matchNo,
@@ -1842,6 +1844,7 @@ class _ScoreDialog extends StatefulWidget {
     this.initialSets,
     this.initialWo = false,
     this.initialWoWinner,
+    this.targetPoints = 21,
   });
 
   @override
@@ -1887,7 +1890,7 @@ class _ScoreDialogState extends State<_ScoreDialog> {
     for (int s = 0; s < 3; s++) {
       final a = int.tryParse(_controllers[s][0].text.trim());
       final b = int.tryParse(_controllers[s][1].text.trim());
-      if (a == null || b == null || !setFinished(a, b)) {
+      if (a == null || b == null || !setFinished(a, b, targetPoints: widget.targetPoints)) {
         _activeSet = s;
         break;
       }
@@ -1906,10 +1909,11 @@ class _ScoreDialogState extends State<_ScoreDialog> {
 
   void _fillWalkoverScores(String side) {
     final aWin = side == 'A';
-    _controllers[0][0].text = aWin ? '21' : '0';
-    _controllers[0][1].text = aWin ? '0' : '21';
-    _controllers[1][0].text = aWin ? '21' : '0';
-    _controllers[1][1].text = aWin ? '0' : '21';
+    final pts = '${widget.targetPoints}';
+    _controllers[0][0].text = aWin ? pts : '0';
+    _controllers[0][1].text = aWin ? '0' : pts;
+    _controllers[1][0].text = aWin ? pts : '0';
+    _controllers[1][1].text = aWin ? '0' : pts;
     _controllers[2][0].text = '';
     _controllers[2][1].text = '';
   }
@@ -1975,7 +1979,8 @@ class _ScoreDialogState extends State<_ScoreDialog> {
   }
 
   void _stepScore(int setIdx, int sideIdx, int delta) {
-    final next = (_valOf(setIdx, sideIdx) + delta).clamp(0, 30);
+    final cap = widget.targetPoints == 15 ? 21 : 30;
+    final next = (_valOf(setIdx, sideIdx) + delta).clamp(0, cap);
     setState(() {
       _wo = false;
       _woWinner = null;
@@ -1995,7 +2000,7 @@ class _ScoreDialogState extends State<_ScoreDialog> {
     for (int s = 0; s < 3; s++) {
       final a = int.tryParse(_controllers[s][0].text.trim());
       final b = int.tryParse(_controllers[s][1].text.trim());
-      if (a != null && b != null && setFinished(a, b)) {
+      if (a != null && b != null && setFinished(a, b, targetPoints: widget.targetPoints)) {
         if (a > b) aW++;
         if (b > a) bW++;
       }
@@ -2005,14 +2010,15 @@ class _ScoreDialogState extends State<_ScoreDialog> {
 
   void _save() {
     if (_wo && _woWinner != null) {
+      final pts = widget.targetPoints;
       final woSets = _woWinner == 'A'
-          ? const [
-              [21, 0],
-              [21, 0],
+          ? [
+              [pts, 0],
+              [pts, 0],
             ]
-          : const [
-              [0, 21],
-              [0, 21],
+          : [
+              [0, pts],
+              [0, pts],
             ];
       Navigator.pop(context, _ScoreDialogResult(sets: woSets, wo: true));
       return;
@@ -2170,7 +2176,7 @@ class _ScoreDialogState extends State<_ScoreDialog> {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    'Hükmen Galip',
+                    'Hükmen Galip (${widget.targetPoints}-0)',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: isWoSelected ? FontWeight.bold : FontWeight.w600,
@@ -2197,7 +2203,7 @@ class _ScoreDialogState extends State<_ScoreDialog> {
 
     return StudioDialogFrame(
       icon: Icons.scoreboard_rounded,
-      title: 'Maç #${widget.matchNo} • Skor Stüdyosu',
+      title: 'Maç #${widget.matchNo} • Skor Stüdyosu (${widget.targetPoints} Sayı)',
       subtitle: '${widget.sideALabel}  VS  ${widget.sideBLabel}',
       accentColor: winnerSide != null ? StudioPalette.emeraldGlow : StudioPalette.heroBorderAccent,
       maxWidth: 640,

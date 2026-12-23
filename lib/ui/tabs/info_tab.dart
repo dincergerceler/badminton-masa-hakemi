@@ -2032,6 +2032,91 @@ class _InfoTabState extends State<InfoTab> {
               child: structureBody,
             ),
           ),
+        if (!widget.mode.isTeamMode) ...[
+          const SizedBox(height: 14),
+          Builder(
+            builder: (ctx) {
+              final bool is21 =
+                  (t.info['okul_set_sayisi'] ?? widget.mode.defaultSetPoints)
+                          .trim() !=
+                      '15';
+
+              void applyToAllIlCategories(void Function(Tournament item) updater) {
+                final targetMap = widget.allTournaments;
+                if (targetMap != null && targetMap.isNotEmpty) {
+                  for (final item in targetMap.values) {
+                    updater(item);
+                  }
+                } else {
+                  updater(t);
+                }
+                widget.onChanged();
+                setState(() {});
+              }
+
+              final ilScoreRuleBody = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (!isDarg) ...[
+                    Text(
+                      'Müsabaka Skor Kuralı (21 / 15 Sayı)',
+                      style: Theme.of(ctx)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    activeColor: isDarg ? spec.primaryButtonBg : null,
+                    value: is21,
+                    title: Text(
+                      is21
+                          ? 'Set Galibiyet Sayısı: 21 Sayı (BAY / Hükmen: 21-0, 21-0)'
+                          : 'Set Galibiyet Sayısı: 15 Sayı (BAY / Hükmen: 15-0, 15-0)',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text(
+                      is21
+                          ? 'İl Birinciliği maç setleri, BAY ve hükmen skorları 21 sayı üzerinden (2 sayı fark, maks. 30) değerlendirilir. 15 sayı için anahtarı kapatın.'
+                          : 'İl Birinciliği maç setleri, BAY ve hükmen skorları 15 sayı üzerinden (2 sayı fark, maks. 21) değerlendirilir. 21 sayı için anahtarı açın.',
+                    ),
+                    onChanged: (v) {
+                      final nextVal = v ? '21' : '15';
+                      applyToAllIlCategories((item) {
+                        item.info['okul_set_sayisi'] = nextVal;
+                        item.applyAutoByes();
+                      });
+                    },
+                  ),
+                ],
+              );
+
+              if (isDarg) {
+                return _buildDargCard(
+                  spec: spec,
+                  header: _buildDargSectionBanner(
+                    spec: spec,
+                    icon: Icons.scoreboard_outlined,
+                    iconBg: spec.softTintBg,
+                    iconFg: spec.primaryButtonBg,
+                    borderColor: spec.softTintBorder,
+                    title: 'Müsabaka Skor Kuralı (21 / 15 Sayı)',
+                    subtitle: 'İl Birinciliği tüm kategoriler için 21/15 sayı ve BAY/Hükmen kuralı',
+                  ),
+                  body: ilScoreRuleBody,
+                );
+              }
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: ilScoreRuleBody,
+                ),
+              );
+            },
+          ),
+        ],
         if (widget.mode.isTeamMode) ...[
           const SizedBox(height: 14),
           Builder(

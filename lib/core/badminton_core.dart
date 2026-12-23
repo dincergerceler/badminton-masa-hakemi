@@ -123,21 +123,22 @@ String fmtIban(String iban) {
   return buf.toString();
 }
 
-bool setFinished(int a, int b) {
+bool setFinished(int a, int b, {int targetPoints = 21}) {
+  final cap = targetPoints == 15 ? 21 : 30;
   final maxP = max(a, b);
   final minP = min(a, b);
-  if (maxP < 21) return false;
-  if (maxP == 21 && minP <= 19) return true;
-  if (maxP > 21 && maxP < 30 && (maxP - minP) == 2) return true;
-  if (maxP == 30 && minP == 29) return true;
+  if (maxP < targetPoints) return false;
+  if (maxP == targetPoints && minP <= targetPoints - 2) return true;
+  if (maxP > targetPoints && maxP < cap && (maxP - minP) == 2) return true;
+  if (maxP == cap && minP == cap - 1) return true;
   return false;
 }
 
-String? matchWinner(List<List<int>> sets) {
+String? matchWinner(List<List<int>> sets, {int targetPoints = 21}) {
   int aW = 0;
   int bW = 0;
   for (final s in sets) {
-    if (s.length >= 2 && setFinished(s[0], s[1])) {
+    if (s.length >= 2 && setFinished(s[0], s[1], targetPoints: targetPoints)) {
       if (s[0] > s[1]) aW++;
       if (s[1] > s[0]) bW++;
     }
@@ -147,8 +148,9 @@ String? matchWinner(List<List<int>> sets) {
   return null;
 }
 
-String? validateSets(List<List<int>> sets) {
+String? validateSets(List<List<int>> sets, {int targetPoints = 21}) {
   if (sets.isEmpty) return 'En az bir set skoru girilmelidir.';
+  final cap = targetPoints == 15 ? 21 : 30;
   int aW = 0;
   int bW = 0;
   for (int i = 0; i < sets.length; i++) {
@@ -157,8 +159,8 @@ String? validateSets(List<List<int>> sets) {
     final a = s[0];
     final b = s[1];
     if (a < 0 || b < 0) return '${i + 1}. sette negatif sayı olamaz.';
-    if (!setFinished(a, b)) {
-      return '${i + 1}. set henüz geçerli bitiş skoruna ulaşmadı (21 sayı / 2 fark, max 30).';
+    if (!setFinished(a, b, targetPoints: targetPoints)) {
+      return '${i + 1}. set henüz geçerli bitiş skoruna ulaşmadı ($targetPoints sayı / 2 fark, max $cap).';
     }
     if (a > b) aW++;
     if (b > a) bW++;
@@ -221,16 +223,18 @@ class MatchResult {
   final List<List<int>> sets;
   final bool bye;
   final String? walkoverWinner;
+  final int targetPoints;
 
   MatchResult({
     this.sets = const [],
     this.bye = false,
     this.walkoverWinner,
+    this.targetPoints = 21,
   });
 
   String? get winner {
     if (walkoverWinner == 'A' || walkoverWinner == 'B') return walkoverWinner;
-    return matchWinner(sets);
+    return matchWinner(sets, targetPoints: targetPoints);
   }
 
   String? get winnerSide => winner;
@@ -239,7 +243,7 @@ class MatchResult {
     final inferredPts = (sets.isNotEmpty && sets.first.length >= 2)
         ? max(sets.first[0], sets.first[1])
         : null;
-    final rawPts = setPoints ?? inferredPts ?? 21;
+    final rawPts = setPoints ?? inferredPts ?? targetPoints;
     final dispPts = (rawPts == 15 || rawPts == 21) ? rawPts : 21;
     if (bye) return 'BAY • Hükmen Galip ($dispPts-0, $dispPts-0)';
     if (walkoverWinner != null) return 'Hükmen ($walkoverWinner) • $dispPts-0, $dispPts-0';
@@ -251,6 +255,7 @@ class MatchResult {
         'sets': sets,
         'bye': bye,
         'walkoverWinner': walkoverWinner,
+        'targetPoints': targetPoints,
       };
 
   factory MatchResult.fromJson(Map<String, dynamic> j) {
@@ -259,10 +264,16 @@ class MatchResult {
         .whereType<List>()
         .map((row) => row.map((v) => (v as num).toInt()).toList())
         .toList();
+    final rawTarget = j['targetPoints'];
+    final parsedTarget =
+        (rawTarget is num && (rawTarget.toInt() == 15 || rawTarget.toInt() == 21))
+            ? rawTarget.toInt()
+            : 21;
     return MatchResult(
       sets: parsedSets,
       bye: (j['bye'] ?? false) == true,
       walkoverWinner: j['walkoverWinner']?.toString(),
+      targetPoints: parsedTarget,
     );
   }
 }
@@ -606,6 +617,7 @@ class Tournament {
             sets: woSets,
             bye: true,
             walkoverWinner: winnerSide,
+            targetPoints: byePts,
           );
         }
       } else if (existing != null && existing.bye) {
@@ -782,13 +794,14 @@ class Tournament {
   }
 
   void setResult(int matchNo, List<List<int>> sets, {bool wo = false}) {
+    final targetPts = effectiveSetPoints;
     final rec = matchRecord(matchNo);
     final copied = sets.map((s) => [s[0], s[1]]).toList();
     rec.sets = copied;
     rec.wo = wo;
     String? woWinner;
     if (wo) {
-      woWinner = matchWinner(copied);
+      woWinner = matchWinner(copied, targetPoints: targetPts);
       if (woWinner == null && copied.isNotEmpty) {
         if (copied.first[0] > copied.first[1]) woWinner = 'A';
         if (copied.first[1] > copied.first[0]) woWinner = 'B';
@@ -798,6 +811,7 @@ class Tournament {
       sets: copied,
       bye: false,
       walkoverWinner: woWinner,
+      targetPoints: targetPts,
     );
   }
 

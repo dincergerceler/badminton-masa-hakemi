@@ -55,7 +55,7 @@ class StorageService {
 
   Future<Map<String, Tournament>> loadAllCategories({
     List<String> categories = kCategories,
-    int defaultGroups = 8,
+    int defaultGroups = 2,
     int defaultGroupSize = 4,
     String filePrefix = '',
     TournamentMode? mode,

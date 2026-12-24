@@ -551,7 +551,7 @@ class _HomeShellState extends State<HomeShell> {
   Map<String, Tournament> _schoolAll = {};
   Map<String, Tournament> _analigAll = {};
   String _currentCat = kCategories.first;
-  int _navIndex = 2; // Varsayilan: Maclar
+  int _navIndex = 0; // Varsayilan: Turnuva Bilgileri
   int _dataVersion = 0; // Sifirlama / yedek yukleme sonrasi alt ekranlari yenilemek icin
   int _refSyncVersion = 0; // Hakem listesi sifirlama / yedek yukleme sonrasi yenilemek icin
   bool _loading = true;
@@ -593,17 +593,19 @@ class _HomeShellState extends State<HomeShell> {
 
   Future<void> _init() async {
     final loaded = await _storage.loadAllCategories(
+      defaultGroups: 2,
+      defaultGroupSize: 4,
       mode: TournamentMode.ilBirinciligi,
     );
     final schoolMap = await _storage.loadAllCategories(
       categories: kSchoolSportsCategories,
-      defaultGroups: 1,
+      defaultGroups: 2,
       defaultGroupSize: 4,
       mode: TournamentMode.okulSporlari,
     );
     final analigMap = await _storage.loadAllCategories(
       categories: kSchoolSportsCategories,
-      defaultGroups: 1,
+      defaultGroups: 2,
       defaultGroupSize: 4,
       filePrefix: 'analig_',
       mode: TournamentMode.anadoluYildizlarLigi,
@@ -661,7 +663,7 @@ class _HomeShellState extends State<HomeShell> {
           cat,
           () => Tournament(
             category: cat,
-            nGroups: 1,
+            nGroups: 2,
             groupSize: 4,
             sharedThirds: true,
             hakemler: sharedRefs
@@ -694,7 +696,7 @@ class _HomeShellState extends State<HomeShell> {
     if (!map.containsKey(_currentCat)) {
       map[_currentCat] = Tournament(
         category: _currentCat,
-        nGroups: _mode.isTeamMode ? 1 : 8,
+        nGroups: 2,
         groupSize: 4,
       );
     }
@@ -1420,7 +1422,7 @@ class _HomeShellState extends State<HomeShell> {
       final savedReferees = targetMap[cat]?.hakemler ?? [];
       final fresh = Tournament(
         category: cat,
-        nGroups: isTeam ? 1 : 8,
+        nGroups: 2,
         groupSize: 4,
         sharedThirds: true,
       );
